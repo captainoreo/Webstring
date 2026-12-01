@@ -30,6 +30,74 @@ customFontStyles.innerHTML = `
 `;
 document.head.appendChild(customFontStyles);
 
+// ==========================================
+// --- GIF PAUSE ON FIRST FRAME & PERFORMANCE ---
+// ==========================================
+const frozenGifCache = new Map();
+
+function captureFirstFrameDataUrl(imgElement) {
+    const src = imgElement.getAttribute('data-gif-src') || imgElement.src;
+    if (frozenGifCache.has(src)) {
+        imgElement.src = frozenGifCache.get(src);
+        return;
+    }
+
+    const tempImg = new Image();
+    tempImg.crossOrigin = 'anonymous';
+    tempImg.onload = () => {
+        try {
+            const canvas = document.createElement('canvas');
+            canvas.width = tempImg.naturalWidth || 160;
+            canvas.height = tempImg.naturalHeight || 120;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(tempImg, 0, 0, canvas.width, canvas.height);
+            const staticFrame = canvas.toDataURL('image/png');
+            frozenGifCache.set(src, staticFrame);
+            if (!imgElement.dataset.hovered) {
+                imgElement.src = staticFrame;
+            }
+        } catch (e) {
+            // Fallback if cross-origin prevents canvas export
+        }
+    };
+    tempImg.src = src;
+}
+
+function initPerformanceAndGifFreeze() {
+    document.querySelectorAll('.channel img').forEach((img, index) => {
+        // Lazy-load off-screen pages so initial page load is near-instant
+        if (index >= 12) {
+            img.loading = 'lazy';
+        }
+        img.decoding = 'async';
+
+        const rawSrc = img.getAttribute('src') || '';
+        if (rawSrc.toLowerCase().endsWith('.gif')) {
+            img.setAttribute('data-gif-src', rawSrc);
+            captureFirstFrameDataUrl(img);
+
+            const channel = img.closest('.channel');
+            if (channel && !channel.dataset.gifBound) {
+                channel.dataset.gifBound = 'true';
+                channel.addEventListener('mouseenter', () => {
+                    if (isJakeJuniorActive) return;
+                    img.dataset.hovered = 'true';
+                    const animatedSrc = img.getAttribute('data-gif-src');
+                    if (animatedSrc) img.src = animatedSrc;
+                });
+                channel.addEventListener('mouseleave', () => {
+                    if (isJakeJuniorActive) return;
+                    delete img.dataset.hovered;
+                    const animatedSrc = img.getAttribute('data-gif-src');
+                    if (animatedSrc && frozenGifCache.has(animatedSrc)) {
+                        img.src = frozenGifCache.get(animatedSrc);
+                    }
+                });
+            }
+        }
+    });
+}
+
 // --- Live Clock Functionality ---
 function updateClock() {
     if (isJakeJuniorActive) {
@@ -59,7 +127,7 @@ function updateClock() {
 updateClock();
 setInterval(updateClock, 1000);
 
-// --- Speech Bubble Functionality ---
+// --- Speech Bubble Functionality (Event-Delegated for Zero Startup Overhead) ---
 function initSpeechBubbles() {
     document.querySelectorAll('.channel').forEach(ch => {
         if (isJakeJuniorActive) {
@@ -83,14 +151,21 @@ function initSpeechBubbles() {
                 ch.appendChild(bubble);
 
                 if (title === 'TIME FCUK') {
-                    setInterval(() => {
-                        const chars = ['F', 'C', 'U', 'K'];
-                        let scrambledFcuk = 'Fcuk'.split('').map(char => {
-                            const randomChar = chars[Math.floor(Math.random() * chars.length)];
-                            return char === char.toUpperCase() ? randomChar.toUpperCase() : randomChar;
-                        }).join('');
-                        bubble.textContent = 'Time ' + scrambledFcuk;
-                    }, 80);
+                    let scrambleTimer = null;
+                    ch.addEventListener('mouseenter', () => {
+                        scrambleTimer = setInterval(() => {
+                            const chars = ['F', 'C', 'U', 'K'];
+                            let scrambledFcuk = 'Fcuk'.split('').map(char => {
+                                const randomChar = chars[Math.floor(Math.random() * chars.length)];
+                                return char === char.toUpperCase() ? randomChar.toUpperCase() : randomChar;
+                            }).join('');
+                            bubble.textContent = 'Time ' + scrambledFcuk;
+                        }, 80);
+                    });
+                    ch.addEventListener('mouseleave', () => {
+                        clearInterval(scrambleTimer);
+                        bubble.textContent = 'TIME FCUK';
+                    });
                 }
             }
         }
@@ -125,10 +200,14 @@ function updatePaginationUI() {
         dot.classList.toggle('active', idx === currentPage);
     });
 
+    const currentStr = String(currentPage + 1).padStart(2, '0');
     const pageLabel = document.getElementById('page-counter-label');
+    const osdBadge = document.getElementById('osd-channel-badge');
     if (pageLabel) {
-        const currentStr = String(currentPage + 1).padStart(2, '0');
-        pageLabel.textContent = isJakeJuniorActive ? 'Jake junior' : `CH ${currentStr} / ${totalPages}`;
+        pageLabel.textContent = isJakeJuniorActive ? 'Jake junior' : `PG ${currentStr} / ${totalPages}`;
+    }
+    if (osdBadge) {
+        osdBadge.textContent = isJakeJuniorActive ? 'JAKE' : `CH-${currentStr}`;
     }
 
     if (activeModifiers.gravity) {
@@ -218,9 +297,9 @@ function toggleHideGameScreen() {
     screen.classList.toggle('games-hidden');
 
     if (screen.classList.contains('games-hidden')) {
-        btn.innerHTML = isJakeJuniorActive ? 'Jake junior' : '👁️ Show';
+        btn.innerHTML = isJakeJuniorActive ? 'Jake junior' : '👁️';
     } else {
-        btn.innerHTML = isJakeJuniorActive ? 'Jake junior' : '🙈 Hide';
+        btn.innerHTML = isJakeJuniorActive ? 'Jake junior' : '🙈';
     }
 }
 
@@ -264,7 +343,7 @@ function recommendGame() {
     const randomGame = allChannels[Math.floor(Math.random() * allChannels.length)];
     const img = randomGame.querySelector('img');
     const title = isJakeJuniorActive ? 'Jake junior' : (img ? img.alt : 'Random Game');
-    const imgSrc = isJakeJuniorActive ? '/assets/IMG_0430.webp' : (img ? img.src : '');
+    const imgSrc = isJakeJuniorActive ? '/assets/IMG_0430.webp' : (img ? (img.getAttribute('data-gif-src') || img.src) : '');
     const href = randomGame.getAttribute('href');
 
     const card = document.getElementById('recommendation-card');
@@ -373,9 +452,6 @@ modifiersStyles.innerHTML = `
     body.mod-bubbles .channel {
         border-radius: 50% !important;
         aspect-ratio: 1 / 1;
-        box-shadow: inset -4px -4px 10px rgba(0, 0, 0, 0.3),
-                    inset 4px 4px 10px rgba(255, 255, 255, 0.6),
-                    0 6px 14px rgba(255, 152, 56, 0.35) !important;
         border: 2px solid rgba(255, 255, 255, 0.75) !important;
         overflow: hidden;
     }
@@ -386,11 +462,11 @@ modifiersStyles.innerHTML = `
     }
 
     @keyframes tetrisFlash {
-        0% { filter: brightness(2.5) contrast(1.5); }
-        100% { filter: brightness(1) contrast(1); }
+        0% { filter: brightness(2.2); }
+        100% { filter: brightness(1); }
     }
     .tetris-locked {
-        animation: tetrisFlash 0.35s ease-out;
+        animation: tetrisFlash 0.3s ease-out;
     }
 `;
 document.head.appendChild(modifiersStyles);
@@ -542,7 +618,7 @@ function startGravityEngine() {
                 item.vx *= -0.7;
             }
 
-            item.el.style.transform = `translate(${item.x}px, ${item.y}px) rotate(${item.rot}deg)`;
+            item.el.style.transform = `translate3d(${item.x}px, ${item.y}px, 0) rotate(${item.rot}deg)`;
         });
 
         gravityAnimId = requestAnimationFrame(step);
@@ -572,7 +648,7 @@ window.addEventListener('mousemove', (e) => {
     dragVelY = dy;
     draggedPhysicsItem.x += dx * mirrorSign;
     draggedPhysicsItem.y += dy;
-    draggedPhysicsItem.el.style.transform = `translate(${draggedPhysicsItem.x}px, ${draggedPhysicsItem.y}px) rotate(${draggedPhysicsItem.rot}deg)`;
+    draggedPhysicsItem.el.style.transform = `translate3d(${draggedPhysicsItem.x}px, ${draggedPhysicsItem.y}px, 0) rotate(${draggedPhysicsItem.rot}deg)`;
     lastMouseX = e.clientX;
     lastMouseY = e.clientY;
 });
@@ -614,7 +690,7 @@ function startTetrisEngine() {
         const targetOffsetY = targetAbsTop - item.origTop;
         const startOffsetY = -item.origTop - item.height - (rowsFromBottom * 120) - ((idx % 4) * 45);
 
-        item.el.style.transform = `translateY(${startOffsetY}px)`;
+        item.el.style.transform = `translate3d(0, ${startOffsetY}px, 0)`;
         return {
             el: item.el,
             currentY: startOffsetY,
@@ -637,7 +713,7 @@ function startTetrisEngine() {
                     item.locked = true;
                     item.el.classList.add('tetris-locked');
                 }
-                item.el.style.transform = `translateY(${item.currentY}px)`;
+                item.el.style.transform = `translate3d(0, ${item.currentY}px, 0)`;
             }
         });
 
@@ -689,7 +765,7 @@ function startBubblesEngine() {
             const scaleX = 1 + Math.sin(item.scalePhase) * 0.04;
             const scaleY = 1 + Math.cos(item.scalePhase) * 0.04;
 
-            item.el.style.transform = `translate(${swayX}px, ${item.yOffset}px) scale(${scaleX}, ${scaleY})`;
+            item.el.style.transform = `translate3d(${swayX}px, ${item.yOffset}px, 0) scale(${scaleX}, ${scaleY})`;
         });
 
         bubblesAnimId = requestAnimationFrame(step);
@@ -792,12 +868,14 @@ function openGamePlayer(url, title = 'Game Player') {
         const idleScreen = document.getElementById('player-idle-screen');
         const titleEl = document.getElementById('player-title-text');
         const statusEl = document.getElementById('tv-status-text');
+        const powerLed = document.getElementById('player-power-led');
 
         currentLoadedGameUrl = url;
         iframe.src = url;
         iframe.classList.add('active');
         if (idleScreen) idleScreen.style.display = 'none';
-        if (statusEl) statusEl.innerText = 'PLAYING';
+        if (statusEl) statusEl.innerText = 'ACTIVE // 60HZ';
+        if (powerLed) powerLed.classList.add('online');
         
         if (timeFcukPlayerInterval) clearInterval(timeFcukPlayerInterval);
 
@@ -817,7 +895,7 @@ function openGamePlayer(url, title = 'Game Player') {
                 titleEl.innerText = title;
             }
         }
-    }, 650);
+    }, 450);
 }
 
 function closeGamePlayer() {
@@ -825,6 +903,7 @@ function closeGamePlayer() {
     const idleScreen = document.getElementById('player-idle-screen');
     const titleEl = document.getElementById('player-title-text');
     const statusEl = document.getElementById('tv-status-text');
+    const powerLed = document.getElementById('player-power-led');
 
     if (timeFcukPlayerInterval) clearInterval(timeFcukPlayerInterval);
 
@@ -832,8 +911,9 @@ function closeGamePlayer() {
     iframe.src = '';
     iframe.classList.remove('active');
     if (idleScreen) idleScreen.style.display = 'flex';
-    if (titleEl) titleEl.innerText = isJakeJuniorActive ? 'Jake junior' : 'No game loaded';
+    if (titleEl) titleEl.innerText = isJakeJuniorActive ? 'Jake junior' : 'STANDBY';
     if (statusEl) statusEl.innerText = 'READY';
+    if (powerLed) powerLed.classList.remove('online');
 
     if (document.fullscreenElement) {
         document.exitFullscreen().catch(() => {});
@@ -902,7 +982,7 @@ function handleThemeEffects(effectType) {
     document.querySelector('.selection-crt').appendChild(container);
 
     if (effectType === 'christmas') {
-        for (let i = 0; i < 30; i++) {
+        for (let i = 0; i < 24; i++) {
             const snowflake = document.createElement('div');
             snowflake.innerHTML = '❄';
             snowflake.style.cssText = `
@@ -918,7 +998,7 @@ function handleThemeEffects(effectType) {
         }
     } else if (effectType === 'halloween') {
         const symbols = ['🦇', '👻', '🎃', '✨'];
-        for (let i = 0; i < 15; i++) {
+        for (let i = 0; i < 12; i++) {
             const spooky = document.createElement('div');
             spooky.innerHTML = symbols[Math.floor(Math.random() * symbols.length)];
             spooky.style.cssText = `
@@ -1171,6 +1251,7 @@ function openAboutBlank() {
 function loadSavedData() {
     renderDots();
     updatePaginationUI();
+    initPerformanceAndGifFreeze();
     initSpeechBubbles();
     initMusicPlayer();
 
@@ -1261,7 +1342,7 @@ wiiLoadingStyles.innerHTML = `
         z-index: 9999;
         opacity: 0;
         pointer-events: none;
-        transition: opacity 0.25s ease-in-out;
+        transition: opacity 0.2s ease-in-out;
     }
 
     .wii-loading-overlay.active {
@@ -1288,7 +1369,7 @@ wiiLoadingStyles.innerHTML = `
         color: #ff9f43;
         font-size: 0.85rem;
         font-weight: bold;
-        animation: wiiPulse 0.9s infinite alternate;
+        animation: wiiPulse 0.8s infinite alternate;
     }
 
     @keyframes wiiPulse {
