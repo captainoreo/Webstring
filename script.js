@@ -1,4 +1,5 @@
 let isJakeJuniorActive = false;
+let currentLoadedGameUrl = '';
 
 // --- Inject Custom Persona Fonts Dynamically ---
 const customFontStyles = document.createElement('style');
@@ -12,17 +13,14 @@ customFontStyles.innerHTML = `
         src: url('/assets/p5hatty-1.ttf') format('truetype');
     }
 
-    /* Apply p5hatty-1.ttf across the site when any Persona theme is active */
     body.theme-persona5, body.theme-persona4, body.theme-persona3,
     body.theme-persona5 button, body.theme-persona4 button, body.theme-persona3 button, 
     body.theme-persona5 input, body.theme-persona4 input, body.theme-persona3 input, 
     body.theme-persona5 select, body.theme-persona4 select, body.theme-persona3 select,
-    body.theme-persona5 .theme-menu, body.theme-persona4 .theme-menu, body.theme-persona3 .theme-menu,
-    body.theme-persona5 .player-bar, body.theme-persona4 .player-bar, body.theme-persona3 .player-bar {
+    body.theme-persona5 .theme-menu, body.theme-persona4 .theme-menu, body.theme-persona3 .theme-menu {
         font-family: 'P5HattyFont', sans-serif !important;
     }
 
-    /* Specifically change only the clock font to Persona5MenuFontPrototype-Regular.ttf for Persona themes */
     body.theme-persona5 .time-date .time, body.theme-persona4 .time-date .time, body.theme-persona3 .time-date .time,
     body.theme-persona5 .time-date .date, body.theme-persona4 .time-date .date, body.theme-persona3 .time-date .date {
         font-family: 'Persona5Font', sans-serif !important;
@@ -52,7 +50,7 @@ function updateClock() {
     const month = now.getMonth() + 1; 
     const date = now.getDate();
     
-    document.getElementById('clock-time').innerHTML = `${hours} ${minutes} <span class="am">${ampm}</span>`;
+    document.getElementById('clock-time').innerHTML = `${hours}:${minutes} <span class="am">${ampm}</span>`;
     document.getElementById('clock-date').innerText = `${dayName} ${month}/${date}`;
 }
 
@@ -125,7 +123,6 @@ function updatePaginationUI() {
         dot.classList.toggle('active', idx === currentPage);
     });
 
-    // Re-trigger active physics modifiers when changing pages
     if (activeModifiers.gravity) {
         stopGravityEngine();
         startGravityEngine();
@@ -199,7 +196,7 @@ function handleSearch() {
     });
 
     if (matchCount === 0) {
-        searchGrid.innerHTML = '<div style="grid-column: 1 / -1; color: #777; font-size: 1.2rem; margin-top: 30px; text-align: center;">No games found.</div>';
+        searchGrid.innerHTML = '<div style="grid-column: 1 / -1; color: #888; font-size: 1rem; margin-top: 20px; text-align: center;">No games found.</div>';
     } else {
         initSpeechBubbles();
     }
@@ -213,9 +210,9 @@ function toggleHideGameScreen() {
     screen.classList.toggle('games-hidden');
 
     if (screen.classList.contains('games-hidden')) {
-        btn.innerHTML = isJakeJuniorActive ? 'Jake junior' : '👁️ Show Games';
+        btn.innerHTML = isJakeJuniorActive ? 'Jake junior' : '👁️';
     } else {
-        btn.innerHTML = isJakeJuniorActive ? 'Jake junior' : '🙈 Hide Games';
+        btn.innerHTML = isJakeJuniorActive ? 'Jake junior' : '🙈';
     }
 }
 
@@ -244,7 +241,7 @@ function recommendGame() {
     const escapedTitle = title.replace(/'/g, "\\'");
     card.innerHTML = `
         <img src="${imgSrc}" alt="${title}">
-        <h4 style="font-size: 1.2rem; color: #333; border: none; text-align: center;">${title}</h4>
+        <h4 style="font-size: 1.15rem; color: #fff; border: none; text-align: center;">${title}</h4>
         <button class="play-btn" onclick="openGamePlayer('${href}', '${escapedTitle}'); toggleRecommendationModal();">${isJakeJuniorActive ? 'Jake junior' : 'Play Now'}</button>
     `;
 
@@ -296,14 +293,11 @@ let tetrisAnimId = null;
 let bubblesAnimId = null;
 let physicsItems = [];
 let draggedPhysicsItem = null;
-let dragOffsetX = 0;
-let dragOffsetY = 0;
 let lastMouseX = 0;
 let lastMouseY = 0;
 let dragVelX = 0;
 let dragVelY = 0;
 
-// Inject Modifiers UI & Effect Styles
 const modifiersStyles = document.createElement('style');
 modifiersStyles.innerHTML = `
     .modifiers-grid {
@@ -319,8 +313,8 @@ modifiersStyles.innerHTML = `
         align-items: center;
         gap: 12px;
         padding: 12px;
-        background: rgba(0, 0, 0, 0.04);
-        border: 2px solid #ddd;
+        background: rgba(255, 255, 255, 0.06);
+        border: 2px solid #444;
         border-radius: 12px;
         cursor: pointer;
         transition: all 0.2s ease;
@@ -328,92 +322,50 @@ modifiersStyles.innerHTML = `
     }
 
     .modifier-card:hover {
-        border-color: var(--accent-color, #5ce1e6);
+        border-color: var(--accent-color, #ff9838);
         transform: translateY(-2px);
     }
 
     .modifier-card.active {
-        background: rgba(92, 225, 230, 0.15);
-        border-color: var(--accent-color, #5ce1e6);
-        box-shadow: 0 4px 12px rgba(92, 225, 230, 0.25);
-    }
-
-    body.theme-dark .modifier-card {
-        background: rgba(255, 255, 255, 0.06);
-        border-color: #444;
-    }
-
-    body.theme-dark .modifier-card.active {
-        background: rgba(92, 225, 230, 0.2);
-        border-color: var(--accent-color, #5ce1e6);
+        background: rgba(255, 152, 56, 0.2);
+        border-color: var(--accent-color, #ff9838);
     }
 
     .mod-icon {
-        font-size: 1.8rem;
-        width: 42px;
-        height: 42px;
+        font-size: 1.6rem;
+        width: 40px;
+        height: 40px;
         display: flex;
         align-items: center;
         justify-content: center;
-        background: #fff;
-        border-radius: 10px;
-        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
-    }
-
-    body.theme-dark .mod-icon {
         background: #222;
+        border-radius: 10px;
     }
 
-    .mod-info {
-        flex: 1;
-    }
-
-    .mod-title {
-        font-weight: bold;
-        font-size: 1rem;
-        color: #222;
-    }
-
-    body.theme-dark .mod-title {
-        color: #f0f0f0;
-    }
-
-    .mod-desc {
-        font-size: 0.78rem;
-        color: #666;
-        margin-top: 2px;
-    }
-
-    body.theme-dark .mod-desc {
-        color: #aaa;
-    }
+    .mod-info { flex: 1; }
+    .mod-title { font-weight: bold; font-size: 0.95rem; color: #f0f0f0; }
+    .mod-desc { font-size: 0.78rem; color: #aaa; margin-top: 2px; }
 
     .mod-status {
         font-size: 0.75rem;
         font-weight: bold;
         padding: 4px 10px;
         border-radius: 20px;
-        background: #ccc;
-        color: #333;
+        background: #444;
+        color: #ccc;
     }
 
     .modifier-card.active .mod-status {
-        background: var(--accent-color, #5ce1e6);
-        color: #000;
+        background: var(--accent-color, #ff9838);
+        color: #111;
     }
 
-    /* Mirror Modifier */
-    body.mod-mirror .screen {
-        transform: scaleX(-1);
-    }
-
-    /* Bubbles Modifier */
     body.mod-bubbles .channel {
         border-radius: 50% !important;
         aspect-ratio: 1 / 1;
-        box-shadow: inset -6px -6px 15px rgba(0, 0, 0, 0.2),
-                    inset 6px 6px 15px rgba(255, 255, 255, 0.8),
-                    0 8px 20px rgba(92, 225, 230, 0.35) !important;
+        box-shadow: inset -4px -4px 10px rgba(0, 0, 0, 0.3),
+                    inset 4px 4px 10px rgba(255, 255, 255, 0.6),
+                    0 6px 14px rgba(255, 152, 56, 0.35) !important;
         border: 2px solid rgba(255, 255, 255, 0.75) !important;
         overflow: hidden;
     }
@@ -423,7 +375,6 @@ modifiersStyles.innerHTML = `
         opacity: 0.9;
     }
 
-    /* Tetris Row Flash Animation */
     @keyframes tetrisFlash {
         0% { filter: brightness(2.5) contrast(1.5); }
         100% { filter: brightness(1) contrast(1); }
@@ -456,7 +407,6 @@ function updateModifierCardsUI() {
 function toggleModifier(modName) {
     const newState = !activeModifiers[modName];
 
-    // Physics-based modes (gravity, tetris, bubbles) are mutually exclusive so they don't fight each other
     if (newState && ['gravity', 'tetris', 'bubbles'].includes(modName)) {
         if (activeModifiers.gravity) { activeModifiers.gravity = false; stopGravityEngine(); }
         if (activeModifiers.tetris) { activeModifiers.tetris = false; stopTetrisEngine(); }
@@ -506,13 +456,13 @@ function clearPhysicsStyles() {
     draggedPhysicsItem = null;
 }
 
-// --- 1. GRAVITY ENGINE (Bounce + Click & Drag Toss) ---
+// --- 1. GRAVITY ENGINE ---
 function startGravityEngine() {
     clearPhysicsStyles();
     const channels = getActiveChannels();
-    const screen = document.querySelector('.screen');
+    const screen = document.querySelector('.selection-crt');
     const bottomBar = document.querySelector('.bottom-bar');
-    const floorY = screen.clientHeight - (bottomBar ? bottomBar.offsetHeight : 90) - 10;
+    const floorY = screen.clientHeight - (bottomBar ? bottomBar.offsetHeight : 68) - 8;
 
     physicsItems = channels.map(el => {
         const rect = el.getBoundingClientRect();
@@ -525,8 +475,8 @@ function startGravityEngine() {
             height: rect.height,
             x: 0,
             y: 0,
-            vx: (Math.random() - 0.5) * 8,
-            vy: (Math.random() - 0.5) * 4,
+            vx: (Math.random() - 0.5) * 6,
+            vy: (Math.random() - 0.5) * 3,
             rot: 0,
             vRot: (Math.random() - 0.5) * 4,
             isDragging: false,
@@ -545,8 +495,6 @@ function startGravityEngine() {
             item.el.style.cursor = 'grabbing';
             lastMouseX = e.clientX;
             lastMouseY = e.clientY;
-            dragOffsetX = e.clientX - item.x;
-            dragOffsetY = e.clientY - item.y;
         };
     });
 
@@ -557,8 +505,8 @@ function startGravityEngine() {
         physicsItems.forEach(item => {
             if (item.isDragging) return;
 
-            item.vy += 0.65; // Gravity acceleration
-            item.vx *= 0.99; // Air friction
+            item.vy += 0.55;
+            item.vx *= 0.99;
             item.x += item.vx;
             item.y += item.vy;
             item.rot += item.vRot;
@@ -567,7 +515,6 @@ function startGravityEngine() {
             const currentLeft = item.origLeft + item.x;
             const currentRight = currentLeft + item.width;
 
-            // Floor bounce
             if (currentBottom > floorY) {
                 item.y = floorY - item.origTop - item.height;
                 item.vy *= -0.62;
@@ -577,12 +524,11 @@ function startGravityEngine() {
                 if (Math.abs(item.vx) < 0.2) item.vRot = 0;
             }
 
-            // Wall bounces
-            if (currentLeft < 10) {
-                item.x = 10 - item.origLeft;
+            if (currentLeft < 6) {
+                item.x = 6 - item.origLeft;
                 item.vx *= -0.7;
-            } else if (currentRight > maxWidth - 10) {
-                item.x = maxWidth - 10 - item.origLeft - item.width;
+            } else if (currentRight > maxWidth - 6) {
+                item.x = maxWidth - 6 - item.origLeft - item.width;
                 item.vx *= -0.7;
             }
 
@@ -604,7 +550,6 @@ function stopGravityEngine() {
     clearPhysicsStyles();
 }
 
-// Global mouse handlers for throwing tiles in Gravity Mode
 window.addEventListener('mousemove', (e) => {
     if (!draggedPhysicsItem) return;
     const dx = e.clientX - lastMouseX;
@@ -612,7 +557,6 @@ window.addEventListener('mousemove', (e) => {
     if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
         draggedPhysicsItem.wasDragged = true;
     }
-    // Invert horizontal drag delta if Mirror mode is also active
     const mirrorSign = activeModifiers.mirror ? -1 : 1;
     dragVelX = dx * mirrorSign;
     dragVelY = dy;
@@ -638,36 +582,34 @@ window.addEventListener('mouseup', () => {
 function startTetrisEngine() {
     clearPhysicsStyles();
     const channels = getActiveChannels();
-    const screen = document.querySelector('.screen');
+    const screen = document.querySelector('.selection-crt');
     const screenRect = screen.getBoundingClientRect();
     const bottomBar = document.querySelector('.bottom-bar');
-    const floorY = screen.clientHeight - (bottomBar ? bottomBar.offsetHeight : 90) - 12;
+    const floorY = screen.clientHeight - (bottomBar ? bottomBar.offsetHeight : 68) - 10;
 
-    // Sort channels from bottom-most to top-most so bottom rows land first and stack cleanly
     const mapped = channels.map((el, index) => {
         const rect = el.getBoundingClientRect();
         return {
             el,
             origTop: rect.top - screenRect.top,
             height: rect.height,
-            rowIndex: Math.floor(index / 4) // 4 columns per row
+            rowIndex: Math.floor(index / 4)
         };
     });
 
-    // Calculate target Y so rows stack snugly at the bottom of the screen
     const maxRow = Math.max(...mapped.map(m => m.rowIndex), 0);
     physicsItems = mapped.map((item, idx) => {
         const rowsFromBottom = maxRow - item.rowIndex;
-        const targetAbsTop = floorY - ((rowsFromBottom + 1) * (item.height + 8));
+        const targetAbsTop = floorY - ((rowsFromBottom + 1) * (item.height + 6));
         const targetOffsetY = targetAbsTop - item.origTop;
-        const startOffsetY = -item.origTop - item.height - (rowsFromBottom * 160) - ((idx % 4) * 55);
+        const startOffsetY = -item.origTop - item.height - (rowsFromBottom * 120) - ((idx % 4) * 45);
 
         item.el.style.transform = `translateY(${startOffsetY}px)`;
         return {
             el: item.el,
             currentY: startOffsetY,
             targetY: targetOffsetY,
-            speed: 9 + (rowsFromBottom * 1.5),
+            speed: 8 + (rowsFromBottom * 1.3),
             locked: false
         };
     });
@@ -708,16 +650,16 @@ function startBubblesEngine() {
     clearPhysicsStyles();
     document.body.classList.add('mod-bubbles');
     const channels = getActiveChannels();
-    const screen = document.querySelector('.screen');
+    const screen = document.querySelector('.selection-crt');
     const screenHeight = screen.clientHeight;
 
     physicsItems = channels.map((el, i) => ({
         el,
         yOffset: 0,
-        floatSpeed: 0.6 + Math.random() * 0.9,
+        floatSpeed: 0.5 + Math.random() * 0.8,
         wobblePhase: i * 0.9 + Math.random() * 2,
         wobbleSpeed: 0.03 + Math.random() * 0.02,
-        wobbleAmp: 12 + Math.random() * 14,
+        wobbleAmp: 8 + Math.random() * 10,
         scalePhase: Math.random() * Math.PI * 2
     }));
 
@@ -729,9 +671,8 @@ function startBubblesEngine() {
             item.wobblePhase += item.wobbleSpeed;
             item.scalePhase += 0.04;
 
-            // Wrap seamlessly from top back to bottom
-            if (item.yOffset < -screenHeight * 0.75) {
-                item.yOffset = screenHeight * 0.45;
+            if (item.yOffset < -screenHeight * 0.7) {
+                item.yOffset = screenHeight * 0.4;
             }
 
             const swayX = Math.sin(item.wobblePhase) * item.wobbleAmp;
@@ -776,15 +717,13 @@ function initMusicPlayer() {
     musicPlaylist.forEach((track, index) => {
         const item = document.createElement('div');
         item.className = `playlist-item ${index === currentTrackIndex ? 'active-track' : ''}`;
-        item.style.cssText = 'padding: 8px 10px; border-bottom: 1px solid #eee; cursor: pointer; font-size: 0.85rem; display: flex; justify-content: space-between; align-items: center; transition: background 0.2s;';
-        item.innerHTML = `<span>🎵 ${track.title}</span> <span style="font-size: 0.75rem; color: #888;">${track.artist}</span>`;
+        item.style.cssText = 'padding: 8px 10px; border-bottom: 1px solid #333; cursor: pointer; font-size: 0.85rem; display: flex; justify-content: space-between; align-items: center; color: #fff;';
+        item.innerHTML = `<span>🎵 ${track.title}</span> <span style="font-size: 0.75rem; color: #aaa;">${track.artist}</span>`;
         
-        item.onmouseover = () => item.style.background = '#f5f5f5';
-        item.onmouseout = () => item.style.background = index === currentTrackIndex ? '#e2f0d9' : '#fff';
+        item.onmouseover = () => item.style.background = '#2c283d';
+        item.onmouseout = () => item.style.background = index === currentTrackIndex ? '#3c3457' : '#1a1a24';
         
-        item.onclick = () => {
-            playTrack(index);
-        };
+        item.onclick = () => playTrack(index);
         playlistContainer.appendChild(item);
     });
 
@@ -813,7 +752,7 @@ function loadTrack(index, autoPlay = true) {
 
     const items = document.querySelectorAll('.playlist-item');
     items.forEach((it, idx) => {
-        it.style.background = idx === currentTrackIndex ? '#e2f0d9' : '#fff';
+        it.style.background = idx === currentTrackIndex ? '#3c3457' : '#1a1a24';
     });
 
     if (autoPlay && audioPlayer) {
@@ -825,7 +764,7 @@ function playTrack(index) {
     loadTrack(index, true);
 }
 
-// --- Game Player Functions with WS-99 Loading Screen ---
+// --- Dual-TV Game Player Functions ---
 let timeFcukPlayerInterval;
 
 function openGamePlayer(url, title = 'Game Player') {
@@ -839,12 +778,16 @@ function openGamePlayer(url, title = 'Game Player') {
             loadingOverlay.classList.remove('active');
         }
 
-        const modal = document.getElementById('player-modal');
         const iframe = document.getElementById('game-iframe');
+        const idleScreen = document.getElementById('player-idle-screen');
         const titleEl = document.getElementById('player-title-text');
-        const screen = document.querySelector('.screen');
+        const statusEl = document.getElementById('tv-status-text');
 
+        currentLoadedGameUrl = url;
         iframe.src = url;
+        iframe.classList.add('active');
+        if (idleScreen) idleScreen.style.display = 'none';
+        if (statusEl) statusEl.innerText = 'PLAYING';
         
         if (timeFcukPlayerInterval) clearInterval(timeFcukPlayerInterval);
 
@@ -858,41 +801,37 @@ function openGamePlayer(url, title = 'Game Player') {
                         const randomChar = chars[Math.floor(Math.random() * chars.length)];
                         return char === char.toUpperCase() ? randomChar.toUpperCase() : randomChar;
                     }).join('');
-                    titleEl.innerText = `🎮 TIME ${scrambledFcuk}`;
+                    titleEl.innerText = `TIME ${scrambledFcuk}`;
                 }, 80);
             } else {
-                titleEl.innerText = `🎮 ${title}`;
+                titleEl.innerText = title;
             }
         }
-        
-        modal.classList.add('active');
-        if (screen) screen.classList.add('iframe-active');
-    }, 800);
+    }, 650);
 }
 
+// Circle Button Action: Close Game
 function closeGamePlayer() {
-    const modal = document.getElementById('player-modal');
     const iframe = document.getElementById('game-iframe');
-    const screen = document.querySelector('.screen');
+    const idleScreen = document.getElementById('player-idle-screen');
+    const titleEl = document.getElementById('player-title-text');
+    const statusEl = document.getElementById('tv-status-text');
 
     if (timeFcukPlayerInterval) clearInterval(timeFcukPlayerInterval);
 
+    currentLoadedGameUrl = '';
     iframe.src = '';
-    modal.classList.remove('active');
-    if (screen) screen.classList.remove('iframe-active');
+    iframe.classList.remove('active');
+    if (idleScreen) idleScreen.style.display = 'flex';
+    if (titleEl) titleEl.innerText = isJakeJuniorActive ? 'Jake junior' : 'No game loaded';
+    if (statusEl) statusEl.innerText = 'READY';
 
     if (document.fullscreenElement) {
         document.exitFullscreen().catch(() => {});
     }
 }
 
-function reloadGameIframe() {
-    const iframe = document.getElementById('game-iframe');
-    if (iframe.src) {
-        iframe.src = iframe.src;
-    }
-}
-
+// Middle Rectangle Button Action: Fullscreen
 function toggleIframeFullscreen() {
     const wrapper = document.getElementById('player-iframe-wrapper');
     if (!document.fullscreenElement) {
@@ -910,7 +849,33 @@ function toggleIframeFullscreen() {
     }
 }
 
-// Click Event Listener for Channel Tiles (ignores drags in Gravity Mode)
+// Right Rectangle Button Action: Open in about:blank
+function openGameAboutBlank() {
+    const targetUrl = currentLoadedGameUrl || window.location.href;
+    const newWindow = window.open('about:blank', '_blank');
+    if (!newWindow) {
+        alert('Pop-up blocked! Please allow pop-ups to open in about:blank.');
+        return;
+    }
+
+    const doc = newWindow.document;
+    doc.title = currentActiveTitle || 'Google Drive';
+    const iframe = doc.createElement('iframe');
+    iframe.style.width = '100vw';
+    iframe.style.height = '100vh';
+    iframe.style.border = 'none';
+    iframe.style.position = 'fixed';
+    iframe.style.top = '0';
+    iframe.style.left = '0';
+    iframe.src = targetUrl;
+
+    doc.body.style.margin = '0';
+    doc.body.style.height = '100vh';
+    doc.body.style.background = '#000';
+    doc.body.appendChild(iframe);
+}
+
+// Click Event Listener for Channel Tiles
 document.addEventListener('click', function (e) {
     const channel = e.target.closest('.channel');
     if (channel && channel.hasAttribute('href')) {
@@ -933,11 +898,11 @@ function handleThemeEffects(effectType) {
 
     const container = document.createElement('div');
     container.id = 'theme-effects-container';
-    container.style.cssText = 'position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; z-index: 5;';
-    document.querySelector('.screen').appendChild(container);
+    container.style.cssText = 'position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; z-index: 10;';
+    document.querySelector('.selection-crt').appendChild(container);
 
     if (effectType === 'christmas') {
-        for (let i = 0; i < 40; i++) {
+        for (let i = 0; i < 30; i++) {
             const snowflake = document.createElement('div');
             snowflake.innerHTML = '❄';
             snowflake.style.cssText = `
@@ -945,7 +910,7 @@ function handleThemeEffects(effectType) {
                 top: -20px;
                 left: ${Math.random() * 100}%;
                 color: rgba(255, 255, 255, ${Math.random() * 0.7 + 0.3});
-                font-size: ${Math.random() * 12 + 10}px;
+                font-size: ${Math.random() * 10 + 9}px;
                 animation: fallSnow ${Math.random() * 3 + 2}s linear infinite;
                 animation-delay: ${Math.random() * 5}s;
             `;
@@ -953,14 +918,14 @@ function handleThemeEffects(effectType) {
         }
     } else if (effectType === 'halloween') {
         const symbols = ['🦇', '👻', '🎃', '✨'];
-        for (let i = 0; i < 20; i++) {
+        for (let i = 0; i < 15; i++) {
             const spooky = document.createElement('div');
             spooky.innerHTML = symbols[Math.floor(Math.random() * symbols.length)];
             spooky.style.cssText = `
                 position: absolute;
                 top: ${Math.random() * 100}%;
                 left: -20px;
-                font-size: ${Math.random() * 16 + 12}px;
+                font-size: ${Math.random() * 14 + 10}px;
                 animation: floatSpooky ${Math.random() * 6 + 4}s ease-in-out infinite;
                 animation-delay: ${Math.random() * 5}s;
             `;
@@ -971,43 +936,33 @@ function handleThemeEffects(effectType) {
 
 // --- Theme Database ---
 const themes = {
-    'default': { bg: '#e8e8e8', channel: '#f0f0f0', accent: '#5ce1e6', barBg: '#f5f5f5', barGrad: 'linear-gradient(to bottom, #f5f5f5, #d0d0d0)', dark: false },
-    'dark': { bg: '#2a2a2a', channel: '#444444', accent: '#5ce1e6', barBg: '#333333', barGrad: 'linear-gradient(to bottom, #333333, #1a1a1a)', dark: true },
+    'default': { bg: '#111118', channel: '#1e1e2a', accent: '#ff9838', barBg: '#181822', barGrad: 'linear-gradient(to bottom, #1e1e2b, #101018)', dark: true },
+    'dark': { bg: '#0a0a0f', channel: '#181820', accent: '#5ce1e6', barBg: '#121218', barGrad: 'linear-gradient(to bottom, #181820, #0c0c10)', dark: true },
     'neon': { bg: '#0f0c1b', channel: '#1d1838', accent: '#ff007f', barBg: '#130f26', barGrad: 'linear-gradient(to bottom, #130f26, #080612)', dark: true },
-    'sage': { bg: '#e8f0e6', channel: '#f2f7f0', accent: '#78ab78', barBg: '#dce8d8', barGrad: 'linear-gradient(to bottom, #dce8d8, #b8ceb4)', dark: false },
-    'sunset': { bg: '#fdeed9', channel: '#fff7ed', accent: '#ff7e5f', barBg: '#fbdcb9', barGrad: 'linear-gradient(to bottom, #fbdcb9, #f7c393)', dark: false },
-    'ocean': { bg: '#e0f2fe', channel: '#f0f9ff', accent: '#0284c7', barBg: '#bae6fd', barGrad: 'linear-gradient(to bottom, #bae6fd, #7dd3fc)', dark: false },
+    'sage': { bg: '#182419', channel: '#243626', accent: '#78ab78', barBg: '#162117', barGrad: 'linear-gradient(to bottom, #1f2e20, #121a13)', dark: true },
+    'sunset': { bg: '#2b1610', channel: '#3d1f16', accent: '#ff7e5f', barBg: '#24120d', barGrad: 'linear-gradient(to bottom, #331a12, #1c0d09)', dark: true },
+    'ocean': { bg: '#0b1e2d', channel: '#123047', accent: '#38bdf8', barBg: '#091824', barGrad: 'linear-gradient(to bottom, #0f293d, #07131c)', dark: true },
     'midnight': { bg: '#18181b', channel: '#27272a', accent: '#eab308', barBg: '#1c1917', barGrad: 'linear-gradient(to bottom, #1c1917, #0c0a09)', dark: true },
-    'berry': { bg: '#fce7f3', channel: '#fdf2f8', accent: '#ec4899', barBg: '#fbcfe8', barGrad: 'linear-gradient(to bottom, #fbcfe8, #f472b6)', dark: false },
+    'berry': { bg: '#29101d', channel: '#3d182b', accent: '#ec4899', barBg: '#210d17', barGrad: 'linear-gradient(to bottom, #331424, #1a0a12)', dark: true },
     'evil': { bg: '#1a0000', channel: '#330000', accent: '#ff1a1a', barBg: '#2b0000', barGrad: 'linear-gradient(to bottom, #2b0000, #100000)', dark: true },
-    'kind': { bg: '#f0fdf4', channel: '#ffffff', accent: '#4ade80', barBg: '#dcfce7', barGrad: 'linear-gradient(to bottom, #dcfce7, #bbf7d0)', dark: false },
-    'allred': { bg: '#7f1d1d', channel: '#991b1b', accent: '#f87171', barBg: '#881337', barGrad: 'linear-gradient(to bottom, #881337, #450a0a)', dark: true },
-    'allblue': { bg: '#0c4a6e', channel: '#075985', accent: '#38bdf8', barBg: '#0369a1', barGrad: 'linear-gradient(to bottom, #0369a1, #082f49)', dark: true },
-    
-    // Seasonal Special Effects Themes
+    'kind': { bg: '#13261a', channel: '#1c3826', accent: '#4ade80', barBg: '#102116', barGrad: 'linear-gradient(to bottom, #183021, #0d1a12)', dark: true },
+    'allred': { bg: '#450a0a', channel: '#7f1d1d', accent: '#f87171', barBg: '#450a0a', barGrad: 'linear-gradient(to bottom, #7f1d1d, #450a0a)', dark: true },
+    'allblue': { bg: '#082f49', channel: '#0c4a6e', accent: '#38bdf8', barBg: '#082f49', barGrad: 'linear-gradient(to bottom, #0c4a6e, #082f49)', dark: true },
     'halloween': { bg: '#0c0513', channel: '#1f102e', accent: '#ff7518', barBg: '#150a21', barGrad: 'linear-gradient(to bottom, #150a21, #08030d)', dark: true, effect: 'halloween' },
     'christmas': { bg: '#0f172a', channel: '#1e293b', accent: '#ef4444', barBg: '#1e293b', barGrad: 'linear-gradient(to bottom, #1e293b, #0f172a)', dark: true, effect: 'christmas' },
-
-    // Vocaloid Mascots (with Custom Wallpapers)
-    'miku': { bg: '#1a1a24', bgImg: '/assets/IMG_0697.jpeg', channel: 'rgba(255, 255, 255, 0.85)', accent: '#39c5bb', barBg: '#b2ece7', barGrad: 'linear-gradient(to bottom, #b2ece7, #80dfd7)', dark: true, mascotImg: '/assets/IMG_0155.png' },
-    'teto': { bg: '#1a1a24', bgImg: '/assets/IMG_0698.jpeg', channel: 'rgba(255, 255, 255, 0.85)', accent: '#e6005c', barBg: '#f9c2d1', barGrad: 'linear-gradient(to bottom, #f9c2d1, #f498b2)', dark: true, mascotImg: '/assets/IMG_0156.png' },
-    'rin':  { bg: '#1a1a24', bgImg: '/assets/IMG_0699.jpeg', channel: 'rgba(255, 255, 255, 0.85)', accent: '#ffb700', barBg: '#fff3b3', barGrad: 'linear-gradient(to bottom, #fff3b3, #ffe066)', dark: true, mascotImg: '/assets/IMG_0154.png' },
-    'gumi': { bg: '#1a1a24', bgImg: '/assets/IMG_0700.jpeg', channel: 'rgba(255, 255, 255, 0.85)', accent: '#76c800', barBg: '#d9f2c2', barGrad: 'linear-gradient(to bottom, #d9f2c2, #b5e68d)', dark: true, mascotImg: '/assets/IMG_0158.webp' },
-    
-    // Anime & Game Mascots
+    'miku': { bg: '#1a1a24', bgImg: '/assets/IMG_0697.jpeg', channel: 'rgba(255, 255, 255, 0.85)', accent: '#39c5bb', barBg: '#132e2c', barGrad: 'linear-gradient(to bottom, #1c423f, #0f2422)', dark: true, mascotImg: '/assets/IMG_0155.png' },
+    'teto': { bg: '#1a1a24', bgImg: '/assets/IMG_0698.jpeg', channel: 'rgba(255, 255, 255, 0.85)', accent: '#e6005c', barBg: '#2e101c', barGrad: 'linear-gradient(to bottom, #421728, #210b14)', dark: true, mascotImg: '/assets/IMG_0156.png' },
+    'rin':  { bg: '#1a1a24', bgImg: '/assets/IMG_0699.jpeg', channel: 'rgba(255, 255, 255, 0.85)', accent: '#ffb700', barBg: '#2e2408', barGrad: 'linear-gradient(to bottom, #42340b, #211a05)', dark: true, mascotImg: '/assets/IMG_0154.png' },
+    'gumi': { bg: '#1a1a24', bgImg: '/assets/IMG_0700.jpeg', channel: 'rgba(255, 255, 255, 0.85)', accent: '#76c800', barBg: '#1a2908', barGrad: 'linear-gradient(to bottom, #263d0b, #131f05)', dark: true, mascotImg: '/assets/IMG_0158.webp' },
     'bleach': { bg: '#050505', channel: '#222222', accent: '#ffffff', barBg: '#111111', barGrad: 'linear-gradient(to bottom, #111111, #000000)', dark: true, mascotImg: '/assets/IMG_0521.webp' },
     'blue exorcist': { bg: '#02040a', channel: '#0b1329', accent: '#3b82f6', barBg: '#050a14', barGrad: 'linear-gradient(to bottom, #050a14, #010205)', dark: true, mascotImg: '/assets/IMG_0522.webp' },
     'assassination classroom': { bg: '#1b3322', channel: '#2d4f37', accent: '#facc15', barBg: '#15281a', barGrad: 'linear-gradient(to bottom, #15281a, #0b140e)', dark: true, mascotImg: '/assets/IMG_0523.webp' },
-    
-    // Persona Themes
     'persona5': { bg: '#1a0000', bgImg: '/assets/IMG_0702.jpeg', channel: 'rgba(255, 255, 255, 0.85)', accent: '#ff0033', barBg: '#2b0000', barGrad: 'linear-gradient(to bottom, #2b0000, #100000)', dark: true, mascotImg: '/assets/IMG_0703.webp', themeClass: 'theme-persona5' },
-    'persona4': { bg: '#003366', bgImg: '/assets/IMG_0710.jpeg', channel: 'rgba(255, 255, 255, 0.85)', accent: '#ffcc00', barBg: '#002244', barGrad: 'linear-gradient(to bottom, #002244, #001122)', dark: false, mascotImg: '/assets/IMG_0712.png', themeClass: 'theme-persona4' },
+    'persona4': { bg: '#003366', bgImg: '/assets/IMG_0710.jpeg', channel: 'rgba(255, 255, 255, 0.85)', accent: '#ffcc00', barBg: '#002244', barGrad: 'linear-gradient(to bottom, #002244, #001122)', dark: true, mascotImg: '/assets/IMG_0712.png', themeClass: 'theme-persona4' },
     'persona3': { bg: '#001a33', bgImg: '/assets/IMG_0709.jpeg', channel: 'rgba(255, 255, 255, 0.85)', accent: '#00ccff', barBg: '#001122', barGrad: 'linear-gradient(to bottom, #001122, #00050f)', dark: true, mascotImg: '/assets/IMG_0713.webp', themeClass: 'theme-persona3' },
-    
-    // Custom Background Themes
     'img0121': { bg: '#1a1a24', bgImg: '/assets/IMG_0121.png', channel: 'rgba(255, 255, 255, 0.85)', accent: '#3b82f6', barBg: '#1e1e2d', barGrad: 'linear-gradient(to bottom, #1e1e2d, #11111b)', dark: true },
     'img0122': { bg: '#181825', bgImg: '/assets/IMG_0122.gif', channel: 'rgba(255, 255, 255, 0.85)', accent: '#cba6f7', barBg: '#1e1e2e', barGrad: 'linear-gradient(to bottom, #1e1e2e, #11111b)', dark: true },
-    'jakejunior': { bg: '#111111', bgImg: '/assets/IMG_0430.webp', channel: 'rgba(255, 255, 255, 0.85)', accent: '#5ce1e6', barBg: '#f5f5f5', barGrad: 'linear-gradient(to bottom, #f5f5f5, #d0d0d0)', dark: false }
+    'jakejunior': { bg: '#111111', bgImg: '/assets/IMG_0430.webp', channel: 'rgba(255, 255, 255, 0.85)', accent: '#5ce1e6', barBg: '#181822', barGrad: 'linear-gradient(to bottom, #1e1e2b, #101018)', dark: true }
 };
 
 function setTheme(themeName) {
@@ -1019,16 +974,16 @@ function setTheme(themeName) {
     document.documentElement.style.setProperty('--bottom-bar-bg', t.barBg);
     document.documentElement.style.setProperty('--bottom-bar-gradient', t.barGrad);
     
-    const screen = document.querySelector('.screen');
-    if (screen) {
+    const selectionCrt = document.querySelector('.selection-crt');
+    if (selectionCrt) {
         if (t.bgImg) {
-            screen.style.backgroundImage = `url('${t.bgImg}'), repeating-linear-gradient(to bottom, transparent, transparent 2px, rgba(0,0,0,0.04) 2px, rgba(0,0,0,0.04) 4px)`;
-            screen.style.backgroundSize = 'cover';
-            screen.style.backgroundPosition = 'center';
+            selectionCrt.style.backgroundImage = `url('${t.bgImg}')`;
+            selectionCrt.style.backgroundSize = 'cover';
+            selectionCrt.style.backgroundPosition = 'center';
         } else {
-            screen.style.backgroundImage = 'repeating-linear-gradient(to bottom, transparent, transparent 2px, rgba(0,0,0,0.04) 2px, rgba(0,0,0,0.04) 4px)';
-            screen.style.backgroundSize = 'auto';
-            screen.style.backgroundPosition = 'initial';
+            selectionCrt.style.backgroundImage = 'radial-gradient(circle at center, #1e1815 0%, #090707 100%)';
+            selectionCrt.style.backgroundSize = 'auto';
+            selectionCrt.style.backgroundPosition = 'initial';
         }
     }
 
@@ -1048,13 +1003,6 @@ function setTheme(themeName) {
         document.body.classList.add(t.themeClass);
     }
 
-    if (t.dark) {
-        document.body.classList.add('theme-dark');
-    } else {
-        document.body.classList.remove('theme-dark');
-    }
-    
-    // --- JAKE JUNIOR OVERRIDE LOGIC ---
     if (themeName.toLowerCase() === 'jakejunior') {
         isJakeJuniorActive = true;
         localStorage.setItem('selectedTheme', 'default');
@@ -1079,38 +1027,15 @@ function setTheme(themeName) {
             img.alt = 'Jake junior';
         });
 
-        document.querySelectorAll('button, .round-btn, .recommend-btn, .hide-game-btn, .player-btn').forEach(btn => {
-            btn.textContent = 'Jake junior';
-            btn.style.fontSize = '0.7rem';
+        document.querySelectorAll('button, .round-btn, .recommend-btn, .hide-game-btn').forEach(btn => {
+            if (!btn.classList.contains('tv-btn-circle') && !btn.classList.contains('tv-btn-rect')) {
+                btn.textContent = 'Jake junior';
+                btn.style.fontSize = '0.7rem';
+            }
         });
 
         document.getElementById('clock-time').innerHTML = 'Jake junior';
         document.getElementById('clock-date').innerText = 'Jake junior';
-
-        function replaceTextNodes(node) {
-            node.childNodes.forEach(child => {
-                if (child.nodeType === Node.TEXT_NODE) {
-                    if (child.nodeValue.trim() !== '') {
-                        child.nodeValue = 'Jake junior';
-                    }
-                } else if (child.nodeType === Node.ELEMENT_NODE) {
-                    if (child.tagName !== 'SCRIPT' && child.tagName !== 'STYLE') {
-                        replaceTextNodes(child);
-                    }
-                }
-            });
-        }
-        replaceTextNodes(document.body);
-
-        document.querySelectorAll('input').forEach(input => {
-            input.placeholder = 'Jake junior';
-            if (input.type === 'text') input.value = 'Jake junior';
-        });
-
-        document.querySelectorAll('option').forEach(opt => {
-            opt.textContent = 'Jake junior';
-        });
-
         setTabIdentity('Jake junior', '/assets/IMG_0430.webp');
 
         setTimeout(() => {
@@ -1163,7 +1088,6 @@ function applyPresetCloak(presetKey) {
         setTabIdentity(preset.title, preset.icon);
         document.getElementById('cloak-title').value = preset.title;
         document.getElementById('cloak-icon').value = preset.icon;
-        
         localStorage.setItem('cloakTitle', preset.title);
         localStorage.setItem('cloakIcon', preset.icon);
     }
@@ -1173,7 +1097,6 @@ function applyCustomCloak() {
     const title = document.getElementById('cloak-title').value;
     const iconUrl = document.getElementById('cloak-icon').value;
     setTabIdentity(title, iconUrl);
-
     localStorage.setItem('cloakTitle', title);
     localStorage.setItem('cloakIcon', iconUrl);
 }
@@ -1184,7 +1107,6 @@ let panicUrlSetting = '';
 function savePanicSettings() {
     panicKeySetting = document.getElementById('panic-key').value.trim();
     panicUrlSetting = document.getElementById('panic-url').value.trim();
-
     localStorage.setItem('panicKey', panicKeySetting);
     localStorage.setItem('panicUrl', panicUrlSetting);
     alert('Panic Key settings saved!');
@@ -1192,7 +1114,6 @@ function savePanicSettings() {
 
 document.addEventListener('keydown', function (e) {
     if (!panicKeySetting) return;
-
     if (e.key.toLowerCase() === panicKeySetting.toLowerCase() || e.code.toLowerCase() === panicKeySetting.toLowerCase()) {
         let targetUrl = panicUrlSetting || 'https://www.google.com';
         if (!targetUrl.startsWith('http://') && !targetUrl.startsWith('https://')) {
@@ -1234,7 +1155,6 @@ function openAboutBlank() {
 
     const doc = newWindow.document;
     const iframe = doc.createElement('iframe');
-    
     iframe.style.width = '100vw';
     iframe.style.height = '100vh';
     iframe.style.border = 'none';
@@ -1258,9 +1178,7 @@ function loadSavedData() {
     initMusicPlayer();
 
     const savedTheme = localStorage.getItem('selectedTheme');
-    if (savedTheme) {
-        setTheme(savedTheme);
-    }
+    if (savedTheme) setTheme(savedTheme);
 
     const savedTitle = localStorage.getItem('cloakTitle');
     const savedIcon = localStorage.getItem('cloakIcon');
@@ -1268,9 +1186,7 @@ function loadSavedData() {
         document.getElementById('cloak-title').value = savedTitle;
         setTabIdentity(savedTitle, savedIcon || '');
     }
-    if (savedIcon) {
-        document.getElementById('cloak-icon').value = savedIcon;
-    }
+    if (savedIcon) document.getElementById('cloak-icon').value = savedIcon;
 
     const savedPanicKey = localStorage.getItem('panicKey');
     const savedPanicUrl = localStorage.getItem('panicUrl');
@@ -1290,7 +1206,6 @@ function loadSavedData() {
 
 loadSavedData();
 
-// --- Save and Load Data (Backup & Restore) Functions ---
 function exportDataJSON() {
     const backupData = {
         selectedTheme: localStorage.getItem('selectedTheme'),
@@ -1318,31 +1233,15 @@ function importDataJSON(event) {
     reader.onload = function(e) {
         try {
             const importedData = JSON.parse(e.target.result);
-            
-            if (importedData.selectedTheme !== undefined && importedData.selectedTheme !== null) {
-                localStorage.setItem('selectedTheme', importedData.selectedTheme);
-            }
-            if (importedData.cloakTitle !== undefined && importedData.cloakTitle !== null) {
-                localStorage.setItem('cloakTitle', importedData.cloakTitle);
-            }
-            if (importedData.cloakIcon !== undefined && importedData.cloakIcon !== null) {
-                localStorage.setItem('cloakIcon', importedData.cloakIcon);
-            }
-            if (importedData.panicKey !== undefined && importedData.panicKey !== null) {
-                localStorage.setItem('panicKey', importedData.panicKey);
-            }
-            if (importedData.panicUrl !== undefined && importedData.panicUrl !== null) {
-                localStorage.setItem('panicUrl', importedData.panicUrl);
-            }
-            if (importedData.autoBlurCloak !== undefined && importedData.autoBlurCloak !== null) {
-                localStorage.setItem('autoBlurCloak', importedData.autoBlurCloak);
-            }
-
+            ['selectedTheme', 'cloakTitle', 'cloakIcon', 'panicKey', 'panicUrl', 'autoBlurCloak'].forEach(key => {
+                if (importedData[key] !== undefined && importedData[key] !== null) {
+                    localStorage.setItem(key, importedData[key]);
+                }
+            });
             alert('Data successfully loaded! Applying settings...');
             loadSavedData();
         } catch (error) {
-            alert('Error parsing JSON file. Please make sure it is a valid Webstring backup file.');
-            console.error(error);
+            alert('Error parsing JSON file.');
         }
         event.target.value = '';
     };
@@ -1358,14 +1257,14 @@ wiiLoadingStyles.innerHTML = `
         left: 0;
         width: 100%;
         height: 100%;
-        background-color: rgba(0, 0, 0, 0.85);
+        background-color: rgba(0, 0, 0, 0.88);
         display: flex;
         justify-content: center;
         align-items: center;
         z-index: 9999;
         opacity: 0;
         pointer-events: none;
-        transition: opacity 0.3s ease-in-out;
+        transition: opacity 0.25s ease-in-out;
     }
 
     .wii-loading-overlay.active {
@@ -1377,31 +1276,27 @@ wiiLoadingStyles.innerHTML = `
         display: grid;
         grid-template-columns: repeat(4, 1fr);
         grid-template-rows: repeat(3, 1fr);
-        gap: 15px;
-        width: 80%;
-        max-width: 700px;
-        height: 60%;
-        max-height: 400px;
+        gap: 8px;
+        width: 85%;
+        height: 65%;
     }
 
     .wii-loading-box {
-        background: #2a2a2a;
-        border: 3px solid #3a3a3a;
-        border-radius: 16px;
+        background: #221d1a;
+        border: 2px solid #ff9f43;
+        border-radius: 10px;
         display: flex;
         justify-content: center;
         align-items: center;
-        color: #666;
-        font-size: 1.5rem;
+        color: #ff9f43;
+        font-size: 0.85rem;
         font-weight: bold;
-        font-family: sans-serif;
-        box-shadow: inset 0 0 10px rgba(0,0,0,0.5);
-        animation: wiiPulse 1.2s infinite alternate;
+        animation: wiiPulse 0.9s infinite alternate;
     }
 
     @keyframes wiiPulse {
-        0% { background: #222; color: #555; }
-        100% { background: #333; color: #777; }
+        0% { background: #1a1614; opacity: 0.5; }
+        100% { background: #332720; opacity: 1; }
     }
 `;
 document.head.appendChild(wiiLoadingStyles);
