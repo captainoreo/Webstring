@@ -3,18 +3,16 @@
     --channel-bg: #1c1b24;
     --accent-color: #ff9838;
     --purple-tv-bg: #7c68ee;
-    --purple-tv-glow: rgba(124, 104, 238, 0.55);
+    --purple-tv-glow: rgba(124, 104, 238, 0.45);
     --purple-btn-border: #2a24a8;
-    --orange-tv-shell: #ffb35c;
     --orange-tv-outline: #ff4d1a;
-    --orange-tv-glow: rgba(255, 110, 35, 0.55);
-    --bottom-bar-bg: #16151d;
+    --orange-tv-glow: rgba(255, 110, 35, 0.45);
     --bottom-bar-gradient: linear-gradient(to right, #1c1a24, #121118);
 }
 
 /* Force custom cursors globally */
 body, .screen { cursor: url('/cursor/Normal Select.cur'), auto !important; }
-.channel:not(.empty), .round-btn, .arrow, .dot, button, input, select, .tv-btn-circle, .tv-btn-rect, .orange-dial-btn, .unified-callout { cursor: url('/cursor/Link Select.cur'), pointer !important; }
+.channel:not(.empty), .round-btn, .arrow, .dot, button, input, select, .tv-btn-circle, .tv-btn-rect, .orange-dial-btn, .hud-chip-btn { cursor: url('/cursor/Link Select.cur'), pointer !important; }
 
 * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Arial', sans-serif; }
 
@@ -32,10 +30,6 @@ body {
     width: 100%;
     height: 100%;
     background: radial-gradient(circle at 25% 50%, #1c1938 0%, #0d0d12 58%, #1f120b 100%);
-    background-image: 
-        radial-gradient(circle at 25% 50%, rgba(92, 65, 200, 0.18) 0%, transparent 55%),
-        radial-gradient(circle at 78% 45%, rgba(255, 77, 26, 0.18) 0%, transparent 55%),
-        repeating-linear-gradient(to bottom, transparent, transparent 2px, rgba(0,0,0,0.2) 2px, rgba(0,0,0,0.2) 4px);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -74,7 +68,25 @@ body {
     width: 100%;
     height: 100%;
     overflow: visible;
-    filter: drop-shadow(0 0 10px rgba(255, 77, 26, 0.55));
+}
+
+/* --- CRT Scanlines Overlay --- */
+.crt-scanlines {
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 2px,
+        rgba(0, 0, 0, 0.22) 2px,
+        rgba(0, 0, 0, 0.22) 4px
+    );
+    pointer-events: none;
+    z-index: 15;
+}
+
+.crt-scanlines.subtle {
+    opacity: 0.45;
 }
 
 /* --- LEFT MONITOR: GAME PLAYER --- */
@@ -89,11 +101,9 @@ body {
     flex-direction: column;
     background: var(--purple-tv-bg);
     border: 4px solid #634ce0;
-    border-radius: 6px;
+    border-radius: 8px;
     padding: 10px 18px 14px 18px;
-    box-shadow: 
-        0 0 38px var(--purple-tv-glow),
-        inset 0 0 18px rgba(45, 25, 140, 0.45);
+    box-shadow: 0 0 32px var(--purple-tv-glow), inset 0 0 16px rgba(45, 25, 140, 0.45);
     z-index: 5;
 }
 
@@ -105,6 +115,26 @@ body {
     padding: 0 4px;
 }
 
+.tv-title-cluster {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.power-led {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #3a2ea8;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
+    transition: background 0.25s ease, box-shadow 0.25s ease;
+}
+
+.power-led.online {
+    background: #4ade80;
+    box-shadow: 0 0 10px #4ade80, 0 0 4px #fff;
+}
+
 .tv-label {
     font-size: 1.65rem;
     font-weight: 800;
@@ -114,12 +144,14 @@ body {
 }
 
 .tv-now-playing {
-    font-size: 0.85rem;
+    font-family: 'Courier New', monospace;
+    font-size: 0.82rem;
     font-weight: bold;
     color: #dcd6ff;
-    background: rgba(25, 15, 85, 0.45);
+    background: rgba(25, 15, 85, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.15);
     padding: 4px 12px;
-    border-radius: 12px;
+    border-radius: 8px;
     max-width: 50%;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -130,8 +162,8 @@ body {
     flex: 1;
     width: 100%;
     background: radial-gradient(circle at center, #141224 0%, #050508 100%);
-    border-radius: 4px;
-    box-shadow: inset 0 0 35px rgba(0, 0, 0, 0.95), 0 0 0 3px #5741d4;
+    border-radius: 6px;
+    box-shadow: inset 0 0 32px rgba(0, 0, 0, 0.95), 0 0 0 3px #5741d4;
     position: relative;
     overflow: hidden;
     display: flex;
@@ -144,20 +176,32 @@ body {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 12px;
-    color: #6b63a8;
+    gap: 10px;
+    color: #7d74bd;
     text-align: center;
     padding: 20px;
     pointer-events: none;
 }
 
+.idle-tv-badge {
+    font-family: 'Courier New', monospace;
+    font-size: 0.78rem;
+    font-weight: bold;
+    letter-spacing: 1.5px;
+    color: #a29bfe;
+    background: rgba(124, 104, 238, 0.14);
+    border: 1px solid rgba(124, 104, 238, 0.4);
+    padding: 4px 12px;
+    border-radius: 6px;
+}
+
 .player-idle-screen .idle-icon {
     font-size: 3rem;
-    opacity: 0.6;
+    opacity: 0.65;
 }
 
 .player-idle-screen p {
-    font-size: 0.95rem;
+    font-size: 0.92rem;
     font-weight: bold;
     letter-spacing: 0.4px;
 }
@@ -180,34 +224,57 @@ body {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
+    gap: 14px;
     margin-top: 12px;
     padding: 0 4px;
     height: 30px;
 }
 
+.tv-speaker-grille {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+}
+
+.tv-speaker-grille span {
+    width: 4px;
+    height: 16px;
+    border-radius: 2px;
+    background: #3a2ea8;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
 .tv-status-pill {
     flex: 1;
-    height: 14px;
+    height: 16px;
     background: #3e3399;
     border-radius: 4px;
     display: flex;
     align-items: center;
+    gap: 8px;
     padding: 0 10px;
     box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.45);
 }
 
+.status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #a29bfe;
+}
+
 #tv-status-text {
-    font-size: 0.65rem;
+    font-family: 'Courier New', monospace;
+    font-size: 0.68rem;
     font-weight: bold;
-    color: #b8afff;
+    color: #d6d0ff;
     letter-spacing: 1.5px;
 }
 
 .tv-buttons-group {
     display: flex;
     align-items: center;
-    gap: 18px;
+    gap: 16px;
 }
 
 .tv-btn-circle {
@@ -216,16 +283,19 @@ body {
     border-radius: 50%;
     background: #5b4ce0;
     border: 3px solid var(--purple-btn-border);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), inset 0 1px 2px rgba(255, 255, 255, 0.25);
-    transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35), inset 0 1px 2px rgba(255, 255, 255, 0.25);
+    transition: transform 0.12s ease, background 0.12s ease;
     position: relative;
 }
 
 .tv-btn-circle:hover {
-    transform: scale(1.15);
+    transform: scale(1.14);
     background: #ff5252;
     border-color: #b71c1c;
-    box-shadow: 0 0 12px rgba(255, 82, 82, 0.8);
+}
+
+.tv-btn-circle:active, .tv-btn-rect:active, .orange-dial-btn:active {
+    transform: scale(0.92);
 }
 
 .tv-btn-rect {
@@ -234,16 +304,15 @@ body {
     border-radius: 3px;
     background: #5b4ce0;
     border: 3px solid var(--purple-btn-border);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), inset 0 1px 2px rgba(255, 255, 255, 0.25);
-    transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35), inset 0 1px 2px rgba(255, 255, 255, 0.25);
+    transition: transform 0.12s ease, background 0.12s ease;
     position: relative;
 }
 
 .tv-btn-rect:hover {
-    transform: scale(1.08);
+    transform: scale(1.07);
     background: #7c6eff;
     border-color: #1a237e;
-    box-shadow: 0 0 12px rgba(124, 110, 255, 0.85);
 }
 
 .tv-btn-circle::after,
@@ -272,7 +341,7 @@ body {
     opacity: 1;
 }
 
-/* --- RIGHT MONITOR: GAME SELECTION (Accurate to Image) --- */
+/* --- RIGHT MONITOR: GAME SELECTION --- */
 .tv-selection-unit {
     flex: 1.05;
     min-width: 360px;
@@ -292,31 +361,40 @@ body {
     border-radius: 78px 46px 14px 12px;
     padding: 8px 20px 10px 20px;
     transform: rotate(-2.5deg);
-    box-shadow: 
-        0 0 36px var(--orange-tv-glow),
-        inset 0 0 14px rgba(255, 255, 255, 0.35);
+    box-shadow: 0 0 32px var(--orange-tv-glow), inset 0 0 14px rgba(255, 255, 255, 0.35);
     z-index: 5;
 }
 
 .selection-header {
-    justify-content: center;
+    justify-content: space-between;
+    padding: 0 18px 0 24px;
     margin-bottom: 6px;
 }
 
 .selection-header .tv-label {
-    font-size: 1.7rem;
+    font-size: 1.65rem;
     font-weight: 700;
     color: #fff7eb;
-    text-shadow: 0 2px 8px rgba(180, 45, 0, 0.45);
+    text-shadow: 0 2px 6px rgba(180, 45, 0, 0.45);
+}
+
+.crt-osd-badge {
+    font-family: 'Courier New', monospace;
+    font-size: 0.78rem;
+    font-weight: bold;
+    color: #fff;
+    background: rgba(190, 45, 0, 0.65);
+    border: 1.5px solid rgba(255, 255, 255, 0.45);
+    padding: 2px 8px;
+    border-radius: 6px;
+    letter-spacing: 1px;
 }
 
 .selection-crt {
     flex: 1;
     border-radius: 56px 38px 26px 24px;
     background: radial-gradient(circle at 50% 42%, #1d1917 0%, #0a0909 100%);
-    box-shadow: 
-        inset 0 0 34px rgba(0, 0, 0, 0.96),
-        0 0 0 3px #f05522;
+    box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.96), 0 0 0 3px #f05522;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -324,7 +402,7 @@ body {
     position: relative;
 }
 
-/* --- Bottom Circular Button on Orange Frame ("Open unified menu") --- */
+/* --- Bottom Circular Button on Orange Frame --- */
 .orange-tv-dial-row {
     display: flex;
     justify-content: center;
@@ -339,50 +417,14 @@ body {
     border-radius: 50%;
     background: #ff4d1a;
     border: 3px solid #cc3300;
-    box-shadow: 0 0 14px rgba(255, 77, 26, 0.7), inset 0 2px 4px rgba(255, 200, 170, 0.5);
-    transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+    box-shadow: 0 0 12px rgba(255, 77, 26, 0.65), inset 0 2px 4px rgba(255, 200, 170, 0.5);
+    transition: transform 0.14s ease, background 0.14s ease;
+    position: relative;
 }
 
 .orange-dial-btn:hover {
     transform: scale(1.16);
     background: #ff6a3d;
-    box-shadow: 0 0 20px rgba(255, 106, 61, 0.95);
-}
-
-/* --- Callout Block Below Right Monitor --- */
-.unified-callout {
-    margin-top: 10px;
-    text-align: center;
-    color: #d6d9e0;
-    user-select: none;
-    transition: transform 0.15s ease;
-    z-index: 6;
-}
-
-.unified-callout:hover {
-    transform: translateY(-2px);
-}
-
-.callout-arrow {
-    font-size: 1.55rem;
-    line-height: 1;
-    color: #e4e7ee;
-    margin-bottom: 2px;
-}
-
-.callout-title {
-    font-size: 0.98rem;
-    font-weight: 700;
-    color: #e4e7ee;
-    margin-bottom: 2px;
-}
-
-.callout-list {
-    list-style: none;
-    font-size: 0.92rem;
-    font-weight: 700;
-    line-height: 1.25;
-    color: #cfd4de;
 }
 
 /* --- Hide Games Toggle --- */
@@ -404,11 +446,10 @@ body {
     z-index: 3;
     pointer-events: none;
     object-fit: contain;
-    filter: drop-shadow(0 6px 15px rgba(0,0,0,0.5));
     display: none;
 }
 
-/* --- Refreshed Display UI Bar inside Game Selection CRT --- */
+/* --- Display HUD Bar inside Game Selection CRT --- */
 .display-hud {
     display: flex;
     align-items: center;
@@ -427,12 +468,11 @@ body {
     border: 1.5px solid rgba(255, 152, 56, 0.55);
     border-radius: 10px;
     padding: 4px 10px;
-    transition: border-color 0.2s, box-shadow 0.2s;
+    transition: border-color 0.15s ease;
 }
 
 .hud-search-wrap:focus-within {
     border-color: var(--accent-color);
-    box-shadow: 0 0 10px rgba(255, 152, 56, 0.35);
     background: rgba(255, 255, 255, 0.1);
 }
 
@@ -461,9 +501,9 @@ body {
     border: 1.5px solid rgba(255, 152, 56, 0.6);
     background: rgba(36, 30, 34, 0.9);
     color: #f5f5f7;
-    font-size: 0.72rem;
+    font-size: 0.78rem;
     font-weight: 700;
-    transition: all 0.16s ease;
+    transition: background 0.14s ease, color 0.14s ease, transform 0.14s ease;
     white-space: nowrap;
 }
 
@@ -494,8 +534,7 @@ body {
     border-top: 12px solid transparent;
     border-bottom: 12px solid transparent;
     z-index: 25;
-    transition: transform 0.2s, filter 0.2s;
-    filter: drop-shadow(0 0 5px var(--accent-color));
+    transition: transform 0.15s ease;
 }
 
 .arrow:hover { transform: translateY(-50%) scale(1.18); }
@@ -511,7 +550,7 @@ body {
     border-left: 15px solid var(--accent-color);
 }
 
-/* --- Channel Grid (4 columns x 3 rows = 12 items) --- */
+/* --- Channel Grid (Performance Optimized) --- */
 .pages-container {
     position: relative;
     width: 100%;
@@ -523,6 +562,7 @@ body {
 
 .grid {
     display: none;
+    content-visibility: auto;
     grid-template-columns: repeat(4, 1fr);
     grid-template-rows: repeat(3, 1fr);
     gap: 8px;
@@ -537,14 +577,14 @@ body {
     background: var(--channel-bg);
     border-radius: 10px;
     border: 1.5px solid rgba(255, 255, 255, 0.14);
-    box-shadow: inset 0 0 10px rgba(0,0,0,0.45), 0 3px 6px rgba(0,0,0,0.35);
     display: flex;
     justify-content: center;
     align-items: center;
     text-align: center;
     position: relative;
     overflow: visible !important;
-    transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    will-change: transform;
+    transition: transform 0.14s ease, border-color 0.14s ease;
     text-decoration: none; 
     color: #ccc;
     font-size: 0.75rem;
@@ -557,12 +597,13 @@ body {
     height: 100%;
     object-fit: cover; 
     border-radius: 8px;
+    pointer-events: none;
 }
 
 .channel:hover { 
     transform: scale(1.07); 
     border-color: var(--accent-color);
-    box-shadow: 0 0 12px var(--accent-color);
+    box-shadow: 0 0 10px var(--accent-color);
     z-index: 35 !important;
 }
   
@@ -581,20 +622,19 @@ body {
     position: absolute;
     top: -28px;
     left: 50%;
-    transform: translateX(-50%) translateY(4px) scale(0.9);
+    transform: translateX(-50%) translateY(4px) scale(0.92);
     background: #181520;
     color: #fff;
     padding: 4px 10px;
-    border-radius: 12px;
+    border-radius: 10px;
     font-size: 0.72rem;
     font-weight: bold;
     white-space: nowrap;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
     border: 1.5px solid var(--accent-color);
     pointer-events: none;
     opacity: 0;
     visibility: hidden;
-    transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s;
+    transition: opacity 0.12s ease, transform 0.12s ease;
     z-index: 40;
 }
 
@@ -604,7 +644,7 @@ body {
     transform: translateX(-50%) translateY(0) scale(1);
 }
 
-/* --- Refreshed Bottom Status Bar inside Display --- */
+/* --- Bottom Status Bar inside Display --- */
 .bottom-bar {
     position: relative;
     width: 100%;
@@ -649,14 +689,13 @@ body {
     height: 6px;
     border-radius: 50%;
     background-color: rgba(255, 255, 255, 0.22);
-    transition: all 0.2s ease;
+    transition: transform 0.15s ease, background-color 0.15s ease;
     display: inline-block;
 }
 
 .dot:hover, .dot.active {
     background-color: var(--accent-color);
     transform: scale(1.25);
-    box-shadow: 0 0 6px var(--accent-color);
 }
 
 .time-date {
