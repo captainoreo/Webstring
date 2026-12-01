@@ -17,7 +17,7 @@
                     <polyline points="55,25 85,48 115,40 135,62" fill="none" stroke="#3b36d1" stroke-width="5" stroke-linejoin="round"/>
                     <circle cx="55" cy="25" r="14" fill="#5e35b1" stroke="#3b36d1" stroke-width="4"/>
                     <line x1="155" y1="62" x2="195" y2="18" stroke="#3b36d1" stroke-width="5"/>
-                    <circle cx="195" cy="18" r="14" fill="#5e35b1" stroke="#3b36d1" stroke-width="4"/>
+                    <circle cx="195" cy="18" r="14" fill="#5e35b1" stroke="#3b35b1" stroke-width="4"/>
                 </svg>
             </div>
 
@@ -35,7 +35,6 @@
                     <iframe id="game-iframe" class="player-iframe" allow="fullscreen"></iframe>
                 </div>
 
-                <!-- Bottom TV Control Bar matching the sketch -->
                 <div class="tv-controls-bar">
                     <div class="tv-status-pill">
                         <span id="tv-status-text">READY</span>
@@ -52,10 +51,11 @@
         <!-- RIGHT MONITOR: GAME SELECTION -->
         <div class="tv-unit tv-selection-unit">
             <div class="tv-antennae orange-antennae">
-                <svg viewBox="0 0 260 65" class="antenna-svg">
-                    <polyline points="35,28 65,45 92,28 118,55" fill="none" stroke="#d84315" stroke-width="5" stroke-linejoin="round"/>
-                    <circle cx="35" cy="28" r="12" fill="#ff5722" stroke="#d84315" stroke-width="4"/>
-                    <polyline points="175,52 198,22 225,45 250,20" fill="none" stroke="#d84315" stroke-width="5" stroke-linejoin="round"/>
+                <svg viewBox="0 0 280 75" class="antenna-svg">
+                    <circle cx="38" cy="24" r="16" fill="#ff3d00" stroke="#e62e00" stroke-width="4"/>
+                    <polyline points="52,32 76,56 102,38 124,72" fill="none" stroke="#ff3d00" stroke-width="5" stroke-linejoin="round"/>
+                    <circle cx="222" cy="14" r="16" fill="#ff3d00" stroke="#e62e00" stroke-width="4"/>
+                    <polyline points="168,72 188,36 208,52 218,28" fill="none" stroke="#ff3d00" stroke-width="5" stroke-linejoin="round"/>
                 </svg>
             </div>
 
@@ -65,11 +65,16 @@
                 </div>
 
                 <div class="tv-crt-screen selection-crt">
-                    <!-- Top Bar -->
-                    <div class="top-bar">
-                        <input type="text" id="game-search" placeholder="🔍 Search games..." oninput="handleSearch()">
-                        <button class="recommend-btn" onclick="recommendGame()" title="Recommend">🎲</button>
-                        <button class="hide-game-btn" id="hide-game-btn" onclick="toggleHideGameScreen()" title="Hide Games">🙈</button>
+                    <!-- Refreshed Display UI Bar -->
+                    <div class="display-hud">
+                        <div class="hud-search-wrap">
+                            <span class="hud-search-icon">🔍</span>
+                            <input type="text" id="game-search" placeholder="Search channel..." oninput="handleSearch()">
+                        </div>
+                        <div class="hud-actions">
+                            <button class="hud-chip-btn" onclick="recommendGame()" title="Random Recommendation">🎲 Random</button>
+                            <button class="hud-chip-btn" id="hide-game-btn" onclick="toggleHideGameScreen()" title="Hide/Show Grid">🙈 Hide</button>
+                        </div>
                     </div>
 
                     <!-- Navigation Arrows -->
@@ -252,212 +257,243 @@
                         </div>
                     </div>
 
-                    <!-- Bottom Bar -->
+                    <!-- Bottom Status Strip inside Display -->
                     <div class="bottom-bar">
                         <div class="footer-content">
-                            <div style="display: flex; gap: 6px; align-items: center;">
-                                <div class="round-btn" onclick="toggleThemeMenu()" title="Themes">🎨</div>
-                                <div class="round-btn small-btn" onclick="toggleMusicMenu()" title="Music Player">🎵</div>
-                                <div class="round-btn small-btn" onclick="toggleModifiersMenu()" title="Fun Modifiers">✨</div>
-                            </div>
-                            
-                            <div class="time-date">
+                            <div class="page-indicator">
+                                <span class="page-label" id="page-counter-label">CH 01 / 10</span>
                                 <div class="page-dots" id="page-dots"></div>
+                            </div>
+                            <div class="time-date">
                                 <div class="time" id="clock-time">-- -- <span class="am">--</span></div>
                                 <div class="date" id="clock-date">--- -/-</div>
                             </div>
-
-                            <div class="round-btn" onclick="toggleSettingsMenu()" title="Settings & Cloaking">⚙️</div>
                         </div>
                     </div>
                 </div>
+
+                <!-- Bottom Circular Button on Orange TV Frame (Open Unified Menu) -->
+                <div class="orange-tv-dial-row">
+                    <button class="orange-dial-btn" id="unified-menu-btn" onclick="toggleUnifiedMenu()" title="Open unified menu" aria-label="Open unified menu"></button>
+                </div>
+            </div>
+
+            <!-- Callout Label below Orange Monitor matching Image -->
+            <div class="unified-callout" onclick="toggleUnifiedMenu()">
+                <div class="callout-arrow">↑</div>
+                <div class="callout-title">Open unified menu</div>
+                <ul class="callout-list">
+                    <li>-Themes</li>
+                    <li>-Settings</li>
+                    <li>-Music Player</li>
+                </ul>
             </div>
         </div>
 
-        <!-- MODALS -->
-        <div id="theme-menu" class="theme-menu">
-            <h3>Customization</h3>
-            <div class="theme-categories">
-                <div class="theme-category">
-                    <h4>Standard & Color Themes</h4>
-                    <div class="menu-options">
-                        <button onclick="setTheme('default')">Classic TV</button>
-                        <button onclick="setTheme('dark')">Dark Mode</button>
-                        <button onclick="setTheme('neon')">Neon Cyber</button>
-                        <button onclick="setTheme('sage')">Sage Matcha</button>
-                        <button onclick="setTheme('sunset')">Sunset Glow</button>
-                        <button onclick="setTheme('ocean')">Ocean Breeze</button>
-                        <button onclick="setTheme('midnight')">Midnight Gold</button>
-                        <button onclick="setTheme('berry')">Berry Pink</button>
-                        <button onclick="setTheme('evil')">Evil</button>
-                        <button onclick="setTheme('kind')">Kind</button>
-                        <button onclick="setTheme('allred')">ALL RED</button>
-                        <button onclick="setTheme('allblue')">ALL Blue</button>
-                    </div>
-                </div>
+        <!-- UNIFIED MENU MODAL (Themes, Settings, Music Player, Modifiers) -->
+        <div id="unified-menu" class="theme-menu unified-modal">
+            <h3>🎛️ Unified Menu</h3>
+            <div class="unified-tabs">
+                <button class="unified-tab active" data-tab="tab-themes" onclick="switchUnifiedTab('tab-themes')">🎨 Themes</button>
+                <button class="unified-tab" data-tab="tab-settings" onclick="switchUnifiedTab('tab-settings')">⚙️ Settings</button>
+                <button class="unified-tab" data-tab="tab-music" onclick="switchUnifiedTab('tab-music')">🎵 Music Player</button>
+                <button class="unified-tab" data-tab="tab-modifiers" onclick="switchUnifiedTab('tab-modifiers')">✨ Modifiers</button>
+            </div>
 
-                <div class="theme-category">
-                    <h4>Seasonal & Special Effects</h4>
-                    <div class="menu-options">
-                        <button onclick="setTheme('halloween')">🎃 Halloween</button>
-                        <button onclick="setTheme('christmas')">🎄 Christmas</button>
+            <div class="unified-tab-content active" id="tab-themes">
+                <div class="theme-categories">
+                    <div class="theme-category">
+                        <h4>Standard & Color Themes</h4>
+                        <div class="menu-options">
+                            <button onclick="setTheme('default')">Classic TV</button>
+                            <button onclick="setTheme('dark')">Dark Mode</button>
+                            <button onclick="setTheme('neon')">Neon Cyber</button>
+                            <button onclick="setTheme('sage')">Sage Matcha</button>
+                            <button onclick="setTheme('sunset')">Sunset Glow</button>
+                            <button onclick="setTheme('ocean')">Ocean Breeze</button>
+                            <button onclick="setTheme('midnight')">Midnight Gold</button>
+                            <button onclick="setTheme('berry')">Berry Pink</button>
+                            <button onclick="setTheme('evil')">Evil</button>
+                            <button onclick="setTheme('kind')">Kind</button>
+                            <button onclick="setTheme('allred')">ALL RED</button>
+                            <button onclick="setTheme('allblue')">ALL Blue</button>
+                        </div>
                     </div>
-                </div>
 
-                <div class="theme-category">
-                    <h4>Vocaloid Themes</h4>
-                    <div class="menu-options">
-                        <button onclick="setTheme('miku')">Hatsune Miku</button>
-                        <button onclick="setTheme('teto')">Kasane Teto</button>
-                        <button onclick="setTheme('rin')">Kagamine Rin</button>
-                        <button onclick="setTheme('gumi')">Gumi</button>
+                    <div class="theme-category">
+                        <h4>Seasonal & Special Effects</h4>
+                        <div class="menu-options">
+                            <button onclick="setTheme('halloween')">🎃 Halloween</button>
+                            <button onclick="setTheme('christmas')">🎄 Christmas</button>
+                        </div>
                     </div>
-                </div>
 
-                <div class="theme-category">
-                    <h4>Anime & Game Themes</h4>
-                    <div class="menu-options">
-                        <button onclick="setTheme('bleach')">Bleach</button>
-                        <button onclick="setTheme('blue exorcist')">Blue Exorcist</button>
-                        <button onclick="setTheme('assassination classroom')">Assassination Classroom</button>
-                        <button onclick="setTheme('persona5')">Persona 5</button>
-                        <button onclick="setTheme('persona4')">Persona 4</button>
-                        <button onclick="setTheme('persona3')">Persona 3</button>
+                    <div class="theme-category">
+                        <h4>Vocaloid Themes</h4>
+                        <div class="menu-options">
+                            <button onclick="setTheme('miku')">Hatsune Miku</button>
+                            <button onclick="setTheme('teto')">Kasane Teto</button>
+                            <button onclick="setTheme('rin')">Kagamine Rin</button>
+                            <button onclick="setTheme('gumi')">Gumi</button>
+                        </div>
                     </div>
-                </div>
 
-                <div class="theme-category">
-                    <h4>Custom & Easter Egg Themes</h4>
-                    <div class="menu-options">
-                        <button onclick="setTheme('img0121')">Nanami Madobe</button>
-                        <button onclick="setTheme('img0122')">Dylan</button>
-                        <button onclick="setTheme('jakejunior')">Jake Junior</button>
+                    <div class="theme-category">
+                        <h4>Anime & Game Themes</h4>
+                        <div class="menu-options">
+                            <button onclick="setTheme('bleach')">Bleach</button>
+                            <button onclick="setTheme('blue exorcist')">Blue Exorcist</button>
+                            <button onclick="setTheme('assassination classroom')">Assassination Classroom</button>
+                            <button onclick="setTheme('persona5')">Persona 5</button>
+                            <button onclick="setTheme('persona4')">Persona 4</button>
+                            <button onclick="setTheme('persona3')">Persona 3</button>
+                        </div>
+                    </div>
+
+                    <div class="theme-category">
+                        <h4>Custom & Easter Egg Themes</h4>
+                        <div class="menu-options">
+                            <button onclick="setTheme('img0121')">Nanami Madobe</button>
+                            <button onclick="setTheme('img0122')">Dylan</button>
+                            <button onclick="setTheme('jakejunior')">Jake Junior</button>
+                        </div>
                     </div>
                 </div>
             </div>
-            <button class="close-btn" onclick="toggleThemeMenu()">Close</button>
-        </div>
 
-        <div id="modifiers-menu" class="theme-menu">
-            <h3>✨ Fun Modifiers</h3>
-            <p style="font-size: 0.85rem; color: #aaa; margin-bottom: 12px;">Warp the Webstring menu with physics and visual chaos!</p>
-            <div class="modifiers-grid">
-                <div class="modifier-card" id="mod-card-gravity" onclick="toggleModifier('gravity')">
-                    <div class="mod-icon">🪐</div>
-                    <div class="mod-info">
-                        <div class="mod-title">Gravity</div>
-                        <div class="mod-desc">Tiles fall & bounce! Drag to throw them.</div>
-                    </div>
-                    <div class="mod-status" id="mod-status-gravity">OFF</div>
-                </div>
+            <div class="unified-tab-content" id="tab-settings">
+                <div class="settings-sections">
+                    <div class="settings-category">
+                        <h4>🎭 Tab Cloaking & Disguise</h4>
+                        <div class="setting-card">
+                            <label for="cloak-presets" class="setting-label">Quick Presets</label>
+                            <select id="cloak-presets" onchange="applyPresetCloak(this.value)">
+                                <option value="">Select a Preset...</option>
+                                <option value="drive">Google Drive</option>
+                                <option value="classroom">Google Classroom</option>
+                                <option value="docs">Google Docs</option>
+                                <option value="canvas">Canvas LMS</option>
+                                <option value="wikipedia">Wikipedia</option>
+                                <option value="desmos">Desmos Graphing Calculator</option>
+                                <option value="clever">Clever Portal</option>
+                                <option value="reset">Reset to Default</option>
+                            </select>
+                        </div>
 
-                <div class="modifier-card" id="mod-card-tetris" onclick="toggleModifier('tetris')">
-                    <div class="mod-icon">🧱</div>
-                    <div class="mod-info">
-                        <div class="mod-title">Tetris Drop</div>
-                        <div class="mod-desc">Blocks drop from the sky & stack up.</div>
-                    </div>
-                    <div class="mod-status" id="mod-status-tetris">OFF</div>
-                </div>
-
-                <div class="modifier-card" id="mod-card-bubbles" onclick="toggleModifier('bubbles')">
-                    <div class="mod-icon">🫧</div>
-                    <div class="mod-info">
-                        <div class="mod-title">Bubbles</div>
-                        <div class="mod-desc">Channels turn into floating, wobbly bubbles.</div>
-                    </div>
-                    <div class="mod-status" id="mod-status-bubbles">OFF</div>
-                </div>
-
-                <div class="modifier-card" id="mod-card-mirror" onclick="toggleModifier('mirror')">
-                    <div class="mod-icon">🪞</div>
-                    <div class="mod-info">
-                        <div class="mod-title">Mirror Version</div>
-                        <div class="mod-desc">Flips the selection screen horizontally.</div>
-                    </div>
-                    <div class="mod-status" id="mod-status-mirror">OFF</div>
-                </div>
-            </div>
-            <button onclick="resetAllModifiers()" class="action-btn" style="width: 100%; margin-top: 12px; background: #ef4444; color: white; border: none; padding: 8px; border-radius: 8px; cursor: pointer; font-weight: bold;">🔄 Reset All Modifiers</button>
-            <button class="close-btn" onclick="toggleModifiersMenu()">Close</button>
-        </div>
-
-        <div id="settings-menu" class="theme-menu">
-            <h3>⚙ Settings & Privacy</h3>
-            <div class="settings-sections">
-                <div class="settings-category">
-                    <h4>🎭 Tab Cloaking & Disguise</h4>
-                    <div class="setting-card">
-                        <label for="cloak-presets" class="setting-label">Quick Presets</label>
-                        <select id="cloak-presets" onchange="applyPresetCloak(this.value)">
-                            <option value="">Select a Preset...</option>
-                            <option value="drive">Google Drive</option>
-                            <option value="classroom">Google Classroom</option>
-                            <option value="docs">Google Docs</option>
-                            <option value="canvas">Canvas LMS</option>
-                            <option value="wikipedia">Wikipedia</option>
-                            <option value="desmos">Desmos Graphing Calculator</option>
-                            <option value="clever">Clever Portal</option>
-                            <option value="reset">Reset to Default</option>
-                        </select>
-                    </div>
-
-                    <div class="setting-card">
-                        <label class="setting-label">Custom Tab Identity</label>
-                        <div class="cloak-form-group">
-                            <input type="text" id="cloak-title" placeholder="Tab Title (e.g. My Drive)">
-                            <input type="text" id="cloak-icon" placeholder="Favicon Image URL">
-                            <button onclick="applyCustomCloak()" class="action-btn">Apply Custom Cloak</button>
+                        <div class="setting-card">
+                            <label class="setting-label">Custom Tab Identity</label>
+                            <div class="cloak-form-group">
+                                <input type="text" id="cloak-title" placeholder="Tab Title (e.g. My Drive)">
+                                <input type="text" id="cloak-icon" placeholder="Favicon Image URL">
+                                <button onclick="applyCustomCloak()" class="action-btn">Apply Custom Cloak</button>
+                            </div>
                         </div>
                     </div>
-                </div>
 
-                <div class="settings-category">
-                    <h4>🚨 Emergency & Panic Options</h4>
-                    <div class="setting-card">
-                        <div class="cloak-form-group">
-                            <input type="text" id="panic-key" placeholder="Panic Key (e.g. ` or Escape)" maxlength="10">
-                            <input type="text" id="panic-url" placeholder="Redirect URL (e.g. https://google.com)">
-                            <button onclick="savePanicSettings()" class="action-btn">Save Panic Settings</button>
+                    <div class="settings-category">
+                        <h4>🚨 Emergency & Panic Options</h4>
+                        <div class="setting-card">
+                            <div class="cloak-form-group">
+                                <input type="text" id="panic-key" placeholder="Panic Key (e.g. ` or Escape)" maxlength="10">
+                                <input type="text" id="panic-url" placeholder="Redirect URL (e.g. https://google.com)">
+                                <button onclick="savePanicSettings()" class="action-btn">Save Panic Settings</button>
+                            </div>
                         </div>
                     </div>
-                </div>
 
-                <div class="settings-category">
-                    <h4>🛡️ Stealth & Launch Options</h4>
-                    <div class="setting-card">
-                        <div class="cloak-checkbox-group">
-                            <label for="auto-blur-cloak">Auto-Cloak on Tab Unfocus</label>
-                            <input type="checkbox" id="auto-blur-cloak" onchange="toggleAutoBlurCloak(this.checked)">
-                        </div>
-                        <button onclick="openAboutBlank()" class="action-btn launch-btn">
-                            🚀 Open Page in about:blank
-                        </button>
-                    </div>
-                </div>
-
-                <div class="settings-category">
-                    <h4>💾 Data Backup & Restore</h4>
-                    <div class="setting-card">
-                        <p style="font-size: 0.85rem; color: #bbb; margin-bottom: 8px;">Export or import your saved settings and configurations as a JSON file.</p>
-                        <div class="cloak-form-group" style="display: flex; gap: 8px; flex-wrap: wrap;">
-                            <button onclick="exportDataJSON()" class="action-btn">📥 Download Data (JSON)</button>
-                            <label for="import-data-file" class="action-btn" style="cursor: pointer; text-align: center; display: inline-block;">📤 Load Data (JSON)</label>
-                            <input type="file" id="import-data-file" accept=".json" style="display: none;" onchange="importDataJSON(event)">
+                    <div class="settings-category">
+                        <h4>🛡️ Stealth & Launch Options</h4>
+                        <div class="setting-card">
+                            <div class="cloak-checkbox-group">
+                                <label for="auto-blur-cloak">Auto-Cloak on Tab Unfocus</label>
+                                <input type="checkbox" id="auto-blur-cloak" onchange="toggleAutoBlurCloak(this.checked)">
+                            </div>
+                            <button onclick="openAboutBlank()" class="action-btn launch-btn">
+                                🚀 Open Page in about:blank
+                            </button>
                         </div>
                     </div>
-                </div>
 
-                <div class="settings-category">
-                    <h4>📜 About & Info</h4>
-                    <div class="setting-card">
-                        <button onclick="toggleCreditsModal()" class="action-btn credits-btn">
-                            📜 View Credits & Acknowledgments
-                        </button>
+                    <div class="settings-category">
+                        <h4>💾 Data Backup & Restore</h4>
+                        <div class="setting-card">
+                            <p style="font-size: 0.85rem; color: #bbb; margin-bottom: 8px;">Export or import your saved settings and configurations as a JSON file.</p>
+                            <div class="cloak-form-group" style="display: flex; gap: 8px; flex-wrap: wrap;">
+                                <button onclick="exportDataJSON()" class="action-btn">📥 Download Data (JSON)</button>
+                                <label for="import-data-file" class="action-btn" style="cursor: pointer; text-align: center; display: inline-block;">📤 Load Data (JSON)</label>
+                                <input type="file" id="import-data-file" accept=".json" style="display: none;" onchange="importDataJSON(event)">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="settings-category">
+                        <h4>📜 About & Info</h4>
+                        <div class="setting-card">
+                            <button onclick="toggleCreditsModal()" class="action-btn credits-btn">
+                                📜 View Credits & Acknowledgments
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
-            <button class="close-btn" onclick="toggleSettingsMenu()">Close</button>
+
+            <div class="unified-tab-content" id="tab-music">
+                <div class="music-player-container" style="padding: 6px; text-align: center;">
+                    <div class="now-playing-display" style="display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,0.08); padding: 10px; border-radius: 8px; margin-bottom: 12px;">
+                        <img id="music-album-art" src="/assets/IMG_0703.webp" alt="Album Art" style="width: 55px; height: 55px; object-fit: cover; border-radius: 6px;">
+                        <div style="text-align: left; overflow: hidden;">
+                            <div id="music-track-title" style="font-weight: bold; font-size: 0.95rem; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Select a track</div>
+                            <div id="music-track-artist" style="font-size: 0.8rem; color: #aaa;">Webstring Audio</div>
+                        </div>
+                    </div>
+                    <audio id="bg-music" style="width: 100%; margin-bottom: 10px;" controls></audio>
+                    <div class="playlist-tracks" id="playlist-tracks" style="max-height: 180px; overflow-y: auto; text-align: left; border: 1px solid #444; border-radius: 6px; background: #1a1a24;"></div>
+                </div>
+            </div>
+
+            <div class="unified-tab-content" id="tab-modifiers">
+                <p style="font-size: 0.85rem; color: #aaa; margin-bottom: 10px;">Warp the Webstring menu with physics and visual chaos!</p>
+                <div class="modifiers-grid">
+                    <div class="modifier-card" id="mod-card-gravity" onclick="toggleModifier('gravity')">
+                        <div class="mod-icon">🪐</div>
+                        <div class="mod-info">
+                            <div class="mod-title">Gravity</div>
+                            <div class="mod-desc">Tiles fall & bounce! Drag to throw them.</div>
+                        </div>
+                        <div class="mod-status" id="mod-status-gravity">OFF</div>
+                    </div>
+
+                    <div class="modifier-card" id="mod-card-tetris" onclick="toggleModifier('tetris')">
+                        <div class="mod-icon">🧱</div>
+                        <div class="mod-info">
+                            <div class="mod-title">Tetris Drop</div>
+                            <div class="mod-desc">Blocks drop from the sky & stack up.</div>
+                        </div>
+                        <div class="mod-status" id="mod-status-tetris">OFF</div>
+                    </div>
+
+                    <div class="modifier-card" id="mod-card-bubbles" onclick="toggleModifier('bubbles')">
+                        <div class="mod-icon">🫧</div>
+                        <div class="mod-info">
+                            <div class="mod-title">Bubbles</div>
+                            <div class="mod-desc">Channels turn into floating, wobbly bubbles.</div>
+                        </div>
+                        <div class="mod-status" id="mod-status-bubbles">OFF</div>
+                    </div>
+
+                    <div class="modifier-card" id="mod-card-mirror" onclick="toggleModifier('mirror')">
+                        <div class="mod-icon">🪞</div>
+                        <div class="mod-info">
+                            <div class="mod-title">Mirror Version</div>
+                            <div class="mod-desc">Flips the selection screen horizontally.</div>
+                        </div>
+                        <div class="mod-status" id="mod-status-mirror">OFF</div>
+                    </div>
+                </div>
+                <button onclick="resetAllModifiers()" class="action-btn" style="width: 100%; margin-top: 12px; background: #ef4444; color: white; border: none; padding: 8px; border-radius: 8px; cursor: pointer; font-weight: bold;">🔄 Reset All Modifiers</button>
+            </div>
+
+            <button class="close-btn" onclick="toggleUnifiedMenu()">Close</button>
         </div>
 
         <div id="credits-modal" class="theme-menu">
@@ -477,22 +513,6 @@
                 <p style="margin-bottom: 5px;">• Thanks to Josh who was the only contributor for this site</p>
             </div>
             <button class="close-btn" onclick="toggleCreditsModal()">Close</button>
-        </div>
-
-        <div id="music-menu" class="theme-menu">
-            <h3>🎵 Music Player</h3>
-            <div class="music-player-container" style="padding: 10px; text-align: center;">
-                <div class="now-playing-display" style="display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,0.08); padding: 10px; border-radius: 8px; margin-bottom: 12px;">
-                    <img id="music-album-art" src="/assets/IMG_0703.webp" alt="Album Art" style="width: 55px; height: 55px; object-fit: cover; border-radius: 6px;">
-                    <div style="text-align: left; overflow: hidden;">
-                        <div id="music-track-title" style="font-weight: bold; font-size: 0.95rem; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Select a track</div>
-                        <div id="music-track-artist" style="font-size: 0.8rem; color: #aaa;">Webstring Audio</div>
-                    </div>
-                </div>
-                <audio id="bg-music" style="width: 100%; margin-bottom: 10px;" controls></audio>
-                <div class="playlist-tracks" id="playlist-tracks" style="max-height: 180px; overflow-y: auto; text-align: left; border: 1px solid #444; border-radius: 6px; background: #1a1a24;"></div>
-            </div>
-            <button class="close-btn" onclick="toggleMusicMenu()">Close</button>
         </div>
 
         <div id="recommendation-modal" class="theme-menu">
