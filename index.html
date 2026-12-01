@@ -17,26 +17,36 @@
                     <polyline points="55,25 85,48 115,40 135,62" fill="none" stroke="#3b36d1" stroke-width="5" stroke-linejoin="round"/>
                     <circle cx="55" cy="25" r="14" fill="#5e35b1" stroke="#3b36d1" stroke-width="4"/>
                     <line x1="155" y1="62" x2="195" y2="18" stroke="#3b36d1" stroke-width="5"/>
-                    <circle cx="195" cy="18" r="14" fill="#5e35b1" stroke="#3b35b1" stroke-width="4"/>
+                    <circle cx="195" cy="18" r="14" fill="#5e35b1" stroke="#3b36d1" stroke-width="4"/>
                 </svg>
             </div>
 
             <div class="tv-frame purple-frame">
                 <div class="tv-header">
-                    <span class="tv-label">Game player</span>
-                    <span class="tv-now-playing" id="player-title-text">No game loaded</span>
+                    <div class="tv-title-cluster">
+                        <span class="power-led purple-led" id="player-power-led"></span>
+                        <span class="tv-label">Game player</span>
+                    </div>
+                    <span class="tv-now-playing" id="player-title-text">STANDBY</span>
                 </div>
 
                 <div class="tv-crt-screen" id="player-iframe-wrapper">
+                    <div class="crt-scanlines"></div>
                     <div class="player-idle-screen" id="player-idle-screen">
+                        <div class="idle-tv-badge">AV-1 // NO SIGNAL</div>
                         <div class="idle-icon">📺</div>
-                        <p>Select a channel on the right to start playing</p>
+                        <p>Pick a channel on the right monitor to boot</p>
                     </div>
                     <iframe id="game-iframe" class="player-iframe" allow="fullscreen"></iframe>
                 </div>
 
+                <!-- Bottom TV Control Bar -->
                 <div class="tv-controls-bar">
+                    <div class="tv-speaker-grille" aria-hidden="true">
+                        <span></span><span></span><span></span><span></span>
+                    </div>
                     <div class="tv-status-pill">
+                        <span class="status-dot"></span>
                         <span id="tv-status-text">READY</span>
                     </div>
                     <div class="tv-buttons-group">
@@ -62,9 +72,12 @@
             <div class="tv-frame orange-frame">
                 <div class="tv-header selection-header">
                     <span class="tv-label">Game selection</span>
+                    <span class="crt-osd-badge" id="osd-channel-badge">CH-01</span>
                 </div>
 
                 <div class="tv-crt-screen selection-crt">
+                    <div class="crt-scanlines subtle"></div>
+
                     <!-- Refreshed Display UI Bar -->
                     <div class="display-hud">
                         <div class="hud-search-wrap">
@@ -72,8 +85,8 @@
                             <input type="text" id="game-search" placeholder="Search channel..." oninput="handleSearch()">
                         </div>
                         <div class="hud-actions">
-                            <button class="hud-chip-btn" onclick="recommendGame()" title="Random Recommendation">🎲 Random</button>
-                            <button class="hud-chip-btn" id="hide-game-btn" onclick="toggleHideGameScreen()" title="Hide/Show Grid">🙈 Hide</button>
+                            <button class="hud-chip-btn" onclick="recommendGame()" title="Random Recommendation">🎲</button>
+                            <button class="hud-chip-btn" id="hide-game-btn" onclick="toggleHideGameScreen()" title="Hide/Show Grid">🙈</button>
                         </div>
                     </div>
 
@@ -261,7 +274,7 @@
                     <div class="bottom-bar">
                         <div class="footer-content">
                             <div class="page-indicator">
-                                <span class="page-label" id="page-counter-label">CH 01 / 10</span>
+                                <span class="page-label" id="page-counter-label">PG 01 / 10</span>
                                 <div class="page-dots" id="page-dots"></div>
                             </div>
                             <div class="time-date">
@@ -277,26 +290,15 @@
                     <button class="orange-dial-btn" id="unified-menu-btn" onclick="toggleUnifiedMenu()" title="Open unified menu" aria-label="Open unified menu"></button>
                 </div>
             </div>
-
-            <!-- Callout Label below Orange Monitor matching Image -->
-            <div class="unified-callout" onclick="toggleUnifiedMenu()">
-                <div class="callout-arrow">↑</div>
-                <div class="callout-title">Open unified menu</div>
-                <ul class="callout-list">
-                    <li>-Themes</li>
-                    <li>-Settings</li>
-                    <li>-Music Player</li>
-                </ul>
-            </div>
         </div>
 
-        <!-- UNIFIED MENU MODAL (Themes, Settings, Music Player, Modifiers) -->
+        <!-- UNIFIED MENU MODAL -->
         <div id="unified-menu" class="theme-menu unified-modal">
             <h3>🎛️ Unified Menu</h3>
             <div class="unified-tabs">
                 <button class="unified-tab active" data-tab="tab-themes" onclick="switchUnifiedTab('tab-themes')">🎨 Themes</button>
                 <button class="unified-tab" data-tab="tab-settings" onclick="switchUnifiedTab('tab-settings')">⚙️ Settings</button>
-                <button class="unified-tab" data-tab="tab-music" onclick="switchUnifiedTab('tab-music')">🎵 Music Player</button>
+                <button class="unified-tab" data-tab="tab-music" onclick="switchUnifiedTab('tab-music')">🎵 Music</button>
                 <button class="unified-tab" data-tab="tab-modifiers" onclick="switchUnifiedTab('tab-modifiers')">✨ Modifiers</button>
             </div>
 
