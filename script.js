@@ -1,5 +1,7 @@
 let isJakeJuniorActive = false;
 let currentLoadedGameUrl = '';
+let currentActiveTitle = document.title;
+let currentActiveIcon = '';
 
 // --- Inject Custom Persona Fonts Dynamically ---
 const customFontStyles = document.createElement('style');
@@ -123,6 +125,12 @@ function updatePaginationUI() {
         dot.classList.toggle('active', idx === currentPage);
     });
 
+    const pageLabel = document.getElementById('page-counter-label');
+    if (pageLabel) {
+        const currentStr = String(currentPage + 1).padStart(2, '0');
+        pageLabel.textContent = isJakeJuniorActive ? 'Jake junior' : `CH ${currentStr} / ${totalPages}`;
+    }
+
     if (activeModifiers.gravity) {
         stopGravityEngine();
         startGravityEngine();
@@ -157,7 +165,7 @@ function handleSearch() {
     const pageGrids = document.querySelectorAll('.pages-container .grid');
     const prevBtn = document.getElementById('prev-btn');
     const nextBtn = document.getElementById('next-btn');
-    const pageDots = document.getElementById('page-dots');
+    const pageIndicator = document.querySelector('.page-indicator');
 
     if (query === '' || isJakeJuniorActive) {
         searchGrid.style.display = 'none';
@@ -165,7 +173,7 @@ function handleSearch() {
         pageGrids.forEach((g, idx) => {
             g.classList.toggle('active', idx === currentPage);
         });
-        pageDots.style.display = 'flex';
+        if (pageIndicator) pageIndicator.style.display = 'flex';
         updatePaginationUI();
         return;
     }
@@ -173,7 +181,7 @@ function handleSearch() {
     pageGrids.forEach(g => g.classList.remove('active'));
     prevBtn.style.display = 'none';
     nextBtn.style.display = 'none';
-    pageDots.style.display = 'none';
+    if (pageIndicator) pageIndicator.style.display = 'none';
 
     searchGrid.innerHTML = '';
     searchGrid.style.display = 'grid';
@@ -196,7 +204,7 @@ function handleSearch() {
     });
 
     if (matchCount === 0) {
-        searchGrid.innerHTML = '<div style="grid-column: 1 / -1; color: #888; font-size: 1rem; margin-top: 20px; text-align: center;">No games found.</div>';
+        searchGrid.innerHTML = '<div style="grid-column: 1 / -1; color: #888; font-size: 0.95rem; margin-top: 20px; text-align: center;">No games found.</div>';
     } else {
         initSpeechBubbles();
     }
@@ -210,20 +218,42 @@ function toggleHideGameScreen() {
     screen.classList.toggle('games-hidden');
 
     if (screen.classList.contains('games-hidden')) {
-        btn.innerHTML = isJakeJuniorActive ? 'Jake junior' : '👁️';
+        btn.innerHTML = isJakeJuniorActive ? 'Jake junior' : '👁️ Show';
     } else {
-        btn.innerHTML = isJakeJuniorActive ? 'Jake junior' : '🙈';
+        btn.innerHTML = isJakeJuniorActive ? 'Jake junior' : '🙈 Hide';
     }
 }
 
-// --- Modal Toggles ---
+// --- Unified Menu & Modal Controls ---
 function closeAllModals(exceptId) {
-    const modals = ['theme-menu', 'settings-menu', 'recommendation-modal', 'credits-modal', 'music-menu', 'modifiers-menu'];
+    const modals = ['unified-menu', 'recommendation-modal', 'credits-modal'];
     modals.forEach(id => {
         if (id !== exceptId) {
             const el = document.getElementById(id);
             if (el) el.classList.remove('active');
         }
+    });
+}
+
+function toggleUnifiedMenu(defaultTabId = null) {
+    const menu = document.getElementById('unified-menu');
+    const isOpening = !menu.classList.contains('active');
+    closeAllModals('unified-menu');
+
+    if (isOpening) {
+        menu.classList.add('active');
+        if (defaultTabId) switchUnifiedTab(defaultTabId);
+    } else {
+        menu.classList.remove('active');
+    }
+}
+
+function switchUnifiedTab(tabId) {
+    document.querySelectorAll('.unified-tab').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-tab') === tabId);
+    });
+    document.querySelectorAll('.unified-tab-content').forEach(content => {
+        content.classList.toggle('active', content.id === tabId);
     });
 }
 
@@ -253,29 +283,9 @@ function toggleRecommendationModal() {
     document.getElementById('recommendation-modal').classList.toggle('active');
 }
 
-function toggleThemeMenu() {
-    closeAllModals('theme-menu');
-    document.getElementById('theme-menu').classList.toggle('active');
-}
-
-function toggleSettingsMenu() {
-    closeAllModals('settings-menu');
-    document.getElementById('settings-menu').classList.toggle('active');
-}
-
 function toggleCreditsModal() {
     closeAllModals('credits-modal');
     document.getElementById('credits-modal').classList.toggle('active');
-}
-
-function toggleMusicMenu() {
-    closeAllModals('music-menu');
-    document.getElementById('music-menu').classList.toggle('active');
-}
-
-function toggleModifiersMenu() {
-    closeAllModals('modifiers-menu');
-    document.getElementById('modifiers-menu').classList.toggle('active');
 }
 
 // ==========================================
@@ -462,7 +472,7 @@ function startGravityEngine() {
     const channels = getActiveChannels();
     const screen = document.querySelector('.selection-crt');
     const bottomBar = document.querySelector('.bottom-bar');
-    const floorY = screen.clientHeight - (bottomBar ? bottomBar.offsetHeight : 68) - 8;
+    const floorY = screen.clientHeight - (bottomBar ? bottomBar.offsetHeight : 50) - 8;
 
     physicsItems = channels.map(el => {
         const rect = el.getBoundingClientRect();
@@ -585,7 +595,7 @@ function startTetrisEngine() {
     const screen = document.querySelector('.selection-crt');
     const screenRect = screen.getBoundingClientRect();
     const bottomBar = document.querySelector('.bottom-bar');
-    const floorY = screen.clientHeight - (bottomBar ? bottomBar.offsetHeight : 68) - 10;
+    const floorY = screen.clientHeight - (bottomBar ? bottomBar.offsetHeight : 50) - 10;
 
     const mapped = channels.map((el, index) => {
         const rect = el.getBoundingClientRect();
@@ -810,7 +820,6 @@ function openGamePlayer(url, title = 'Game Player') {
     }, 650);
 }
 
-// Circle Button Action: Close Game
 function closeGamePlayer() {
     const iframe = document.getElementById('game-iframe');
     const idleScreen = document.getElementById('player-idle-screen');
@@ -831,25 +840,17 @@ function closeGamePlayer() {
     }
 }
 
-// Middle Rectangle Button Action: Fullscreen
 function toggleIframeFullscreen() {
     const wrapper = document.getElementById('player-iframe-wrapper');
     if (!document.fullscreenElement) {
-        if (wrapper.requestFullscreen) {
-            wrapper.requestFullscreen();
-        } else if (wrapper.webkitRequestFullscreen) {
-            wrapper.webkitRequestFullscreen();
-        } else if (wrapper.msRequestFullscreen) {
-            wrapper.msRequestFullscreen();
-        }
+        if (wrapper.requestFullscreen) wrapper.requestFullscreen();
+        else if (wrapper.webkitRequestFullscreen) wrapper.webkitRequestFullscreen();
+        else if (wrapper.msRequestFullscreen) wrapper.msRequestFullscreen();
     } else {
-        if (document.exitFullscreen) {
-            document.exitFullscreen();
-        }
+        if (document.exitFullscreen) document.exitFullscreen();
     }
 }
 
-// Right Rectangle Button Action: Open in about:blank
 function openGameAboutBlank() {
     const targetUrl = currentLoadedGameUrl || window.location.href;
     const newWindow = window.open('about:blank', '_blank');
@@ -875,7 +876,6 @@ function openGameAboutBlank() {
     doc.body.appendChild(iframe);
 }
 
-// Click Event Listener for Channel Tiles
 document.addEventListener('click', function (e) {
     const channel = e.target.closest('.channel');
     if (channel && channel.hasAttribute('href')) {
@@ -936,7 +936,7 @@ function handleThemeEffects(effectType) {
 
 // --- Theme Database ---
 const themes = {
-    'default': { bg: '#111118', channel: '#1e1e2a', accent: '#ff9838', barBg: '#181822', barGrad: 'linear-gradient(to bottom, #1e1e2b, #101018)', dark: true },
+    'default': { bg: '#111118', channel: '#1c1b24', accent: '#ff9838', barBg: '#16151d', barGrad: 'linear-gradient(to right, #1c1a24, #121118)', dark: true },
     'dark': { bg: '#0a0a0f', channel: '#181820', accent: '#5ce1e6', barBg: '#121218', barGrad: 'linear-gradient(to bottom, #181820, #0c0c10)', dark: true },
     'neon': { bg: '#0f0c1b', channel: '#1d1838', accent: '#ff007f', barBg: '#130f26', barGrad: 'linear-gradient(to bottom, #130f26, #080612)', dark: true },
     'sage': { bg: '#182419', channel: '#243626', accent: '#78ab78', barBg: '#162117', barGrad: 'linear-gradient(to bottom, #1f2e20, #121a13)', dark: true },
@@ -981,7 +981,7 @@ function setTheme(themeName) {
             selectionCrt.style.backgroundSize = 'cover';
             selectionCrt.style.backgroundPosition = 'center';
         } else {
-            selectionCrt.style.backgroundImage = 'radial-gradient(circle at center, #1e1815 0%, #090707 100%)';
+            selectionCrt.style.backgroundImage = 'radial-gradient(circle at 50% 42%, #1d1917 0%, #0a0909 100%)';
             selectionCrt.style.backgroundSize = 'auto';
             selectionCrt.style.backgroundPosition = 'initial';
         }
@@ -1027,8 +1027,8 @@ function setTheme(themeName) {
             img.alt = 'Jake junior';
         });
 
-        document.querySelectorAll('button, .round-btn, .recommend-btn, .hide-game-btn').forEach(btn => {
-            if (!btn.classList.contains('tv-btn-circle') && !btn.classList.contains('tv-btn-rect')) {
+        document.querySelectorAll('button, .hud-chip-btn').forEach(btn => {
+            if (!btn.classList.contains('tv-btn-circle') && !btn.classList.contains('tv-btn-rect') && !btn.classList.contains('orange-dial-btn')) {
                 btn.textContent = 'Jake junior';
                 btn.style.fontSize = '0.7rem';
             }
@@ -1060,9 +1060,6 @@ const cloakPresets = {
     'clever': { title: 'Clever | Portal', icon: 'https://assets.clever.com/assets/p-clever-favicon.ico' },
     'reset': { title: 'Webstring', icon: '' }
 };
-
-let currentActiveTitle = document.title;
-let currentActiveIcon = '';
 
 function setTabIdentity(title, iconUrl) {
     if (title) {
